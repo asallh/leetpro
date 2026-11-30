@@ -7,12 +7,13 @@ import { PageHeader } from "@/components/page-header";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { format, formatDistanceToNowStrict } from "date-fns";
+import { format, formatDistanceToNowStrict, formatDistanceToNow } from "date-fns";
 import { Download, ExternalLink } from "lucide-react";
 import { Suspense } from "react";
 import Loading from "../loading";
 import {
   DeleteAccountDialog,
+  ManageSubscriptionButton,
   PasswordForm,
   ProfileForm,
   SignOutOthersButton,
@@ -41,7 +42,10 @@ async function SettingsContent() {
   const [user, accounts, sessions, attemptCount, problemCount] = await Promise.all([
     prisma.user.findUniqueOrThrow({
       where: { id: userId },
-      select: { name: true, email: true, image: true, createdAt: true },
+      select: {
+        name: true, email: true, image: true, createdAt: true,
+        subscriptionStatus: true, trialEndsAt: true, stripeCustomerId: true,
+      },
     }),
     prisma.account.findMany({
       where: { userId },
@@ -181,6 +185,30 @@ async function SettingsContent() {
           </Section>
         )}
       </div>
+
+      {user.stripeCustomerId && (
+        <div className="divide-y rounded-2xl border bg-card">
+          <Section
+            title="Subscription"
+            description="Your billing plan and payment details."
+          >
+            <div className="space-y-1 text-sm">
+              <p>
+                Status:{" "}
+                <span className="font-medium capitalize">
+                  {user.subscriptionStatus ?? "none"}
+                </span>
+              </p>
+              {user.subscriptionStatus === "trialing" && user.trialEndsAt && (
+                <p className="text-muted-foreground">
+                  Trial ends {formatDistanceToNow(user.trialEndsAt, { addSuffix: true })}
+                </p>
+              )}
+            </div>
+            <ManageSubscriptionButton />
+          </Section>
+        </div>
+      )}
 
       <section
         aria-labelledby="delete-account"

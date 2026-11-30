@@ -22,6 +22,11 @@ model User {
 
   preferredListId String? @map("preferred_list_id")
 
+  stripeCustomerId     String?   @unique @map("stripe_customer_id")
+  stripeSubscriptionId String?   @unique @map("stripe_subscription_id")
+  subscriptionStatus   String?   @map("subscription_status")
+  trialEndsAt          DateTime? @map("trial_ends_at")
+
   sessions     Session[]
   accounts     Account[]
   attempts     Attempt[]
