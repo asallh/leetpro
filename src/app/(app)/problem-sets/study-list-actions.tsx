@@ -297,7 +297,7 @@ export function DeleteListButton({
             This list will be permanently removed. Your tracked problems and
             attempt history are not affected.
           </p>
-          <DialogFooter>
+          <DialogFooter className="border-0 bg-transparent">
             <Button
               variant="destructive"
               disabled={pending}
