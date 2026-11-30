@@ -251,46 +251,56 @@ export function SetPreferredButton({
 
 // ---------- DeleteListButton ----------
 
-export function DeleteListButton({ listId }: { listId: string }) {
+export function DeleteListButton({
+  listId,
+  listName,
+}: {
+  listId: string;
+  listName: string;
+}) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const [confirming, setConfirming] = useState(false);
+  const [open, setOpen] = useState(false);
 
   function handleDelete() {
     startTransition(async () => {
       await fetch(`/api/study-lists/${listId}`, { method: "DELETE" });
+      setOpen(false);
       router.refresh();
     });
   }
 
-  if (confirming) {
-    return (
-      <span className="flex items-center gap-2 text-sm">
-        <span className="text-muted-foreground">Delete this list?</span>
-        <Button
-          variant="destructive"
-          size="xs"
-          disabled={pending}
-          onClick={handleDelete}
-        >
-          {pending ? "Deleting..." : "Yes, delete"}
-        </Button>
-        <Button variant="ghost" size="xs" onClick={() => setConfirming(false)}>
-          Cancel
-        </Button>
-      </span>
-    );
-  }
-
   return (
-    <Button
-      variant="ghost"
-      size="xs"
-      onClick={() => setConfirming(true)}
-      className="text-muted-foreground"
-    >
-      Delete
-    </Button>
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="rounded-md p-1 text-muted-foreground/60 transition-colors hover:bg-raised hover:text-destructive"
+        aria-label="Delete list"
+      >
+        <TrashIcon />
+      </button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Delete {listName}?</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground">
+            This list will be permanently removed. Your tracked problems and
+            attempt history are not affected.
+          </p>
+          <DialogFooter>
+            <Button
+              variant="destructive"
+              disabled={pending}
+              onClick={handleDelete}
+            >
+              {pending ? "Deleting..." : "Delete"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 
@@ -327,9 +337,7 @@ function ProblemPicker({
   ).length;
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <h3 className="text-sm font-semibold">Add problems</h3>
-
+    <div className="flex min-h-0 flex-1 flex-col gap-2">
       <input
         type="text"
         placeholder="Search by name or ID..."
@@ -451,16 +459,35 @@ function ProblemPicker({
         )}
       </div>
 
-      <p className="text-xs text-muted-foreground">
-        {filtered.length} of {CATALOG.length} problems
-        {selectedInView > 0 &&
-          ` · ${selectedInView} selected in view`}
-      </p>
+      {filtered.length < CATALOG.length && (
+        <p className="text-xs text-muted-foreground">
+          Showing {filtered.length} of {CATALOG.length}
+        </p>
+      )}
     </div>
   );
 }
 
 // ---------- StarIcon ----------
+
+function TrashIcon() {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M3 6h18" />
+      <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+      <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+    </svg>
+  );
+}
 
 function StarIcon({ filled }: { filled: boolean }) {
   return (
