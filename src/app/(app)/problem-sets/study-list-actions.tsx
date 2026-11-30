@@ -35,6 +35,11 @@ const DIFF_COLOR: Record<Difficulty, string> = {
   medium: "text-medium",
   hard: "text-destructive",
 };
+const DIFF_PILL_ACTIVE: Record<Difficulty, string> = {
+  easy: "border-remembered/30 bg-remembered/15 text-remembered",
+  medium: "border-medium/30 bg-medium/15 text-medium",
+  hard: "border-destructive/30 bg-destructive/15 text-destructive",
+};
 
 // ---------- CreateListButton ----------
 
@@ -380,8 +385,8 @@ function ProblemPicker({
             className={cn(
               "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
               difficulty === d
-                ? cn("border-transparent bg-raised", DIFF_COLOR[d])
-                : "border-border text-muted-foreground hover:text-foreground"
+                ? DIFF_PILL_ACTIVE[d]
+                : "border-border text-muted-foreground hover:border-foreground/20 hover:text-foreground"
             )}
           >
             {DIFF_LABEL[d]}
