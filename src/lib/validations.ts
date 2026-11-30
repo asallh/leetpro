@@ -50,6 +50,20 @@ export const updateAttemptSchema = z.object({
   language: z.string().max(40).nullable().optional(),
 });
 
+export const createStudyListSchema = z.object({
+  name: z.string().min(1).max(200),
+  description: z.string().max(1000).optional(),
+  problemIds: z.array(z.number().int().positive()).max(500).default([]),
+});
+
+export const updateStudyListSchema = z.object({
+  name: z.string().min(1).max(200).optional(),
+  description: z.string().max(1000).nullable().optional(),
+  problemIds: z.array(z.number().int().positive()).max(500).optional(),
+});
+
 export type DetectProblemInput = z.infer<typeof detectProblemSchema>;
 export type LogAttemptInput = z.infer<typeof logAttemptSchema>;
 export type UpdateAttemptInput = z.infer<typeof updateAttemptSchema>;
+export type CreateStudyListInput = z.infer<typeof createStudyListSchema>;
+export type UpdateStudyListInput = z.infer<typeof updateStudyListSchema>;

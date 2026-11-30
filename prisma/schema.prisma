@@ -20,10 +20,13 @@ model User {
   createdAt     DateTime  @map("created_at")
   updatedAt     DateTime  @map("updated_at")
 
+  preferredListId String? @map("preferred_list_id")
+
   sessions     Session[]
   accounts     Account[]
   attempts     Attempt[]
   userProblems UserProblem[]
+  studyLists   StudyList[]
 
   @@map("user")
 }
@@ -170,6 +173,20 @@ model Attempt {
   problem Problem @relation(fields: [problemId], references: [id])
 
   @@map("attempt")
+}
+
+model StudyList {
+  id          String   @id @default(cuid())
+  userId      String   @map("user_id")
+  name        String
+  description String?
+  problemIds  Int[]    @map("problem_ids")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("study_list")
 }
 
 model UserProblem {

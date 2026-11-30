@@ -23,6 +23,7 @@ import {
   type TopicStats,
 } from "@/lib/dashboard-mastery";
 import { recommendNextAction } from "@/lib/recommendations";
+import { CATALOG, type CatalogProblem } from "@/lib/data/catalog";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { format, isToday, subDays } from "date-fns";
@@ -77,7 +78,7 @@ async function TodayContent() {
   const userId = session.user.id;
   const now = new Date();
 
-  const [userProblems, attempts90, allAttempts, recentAttempts] = await Promise.all([
+  const [userProblems, attempts90, allAttempts, recentAttempts, user] = await Promise.all([
     prisma.userProblem.findMany({
       where: { userId },
       include: { problem: true },
@@ -111,9 +112,24 @@ async function TodayContent() {
         problem: { select: { title: true, slug: true, difficulty: true } },
       },
     }),
+    prisma.user.findUniqueOrThrow({
+      where: { id: userId },
+      select: { preferredListId: true },
+    }),
   ]);
 
-  const rec = recommendNextAction({ userProblems, attempts: attempts90, now });
+  let candidates: CatalogProblem[] | undefined;
+  if (user.preferredListId) {
+    const preferred = await prisma.studyList.findUnique({
+      where: { id: user.preferredListId },
+    });
+    if (preferred && preferred.problemIds.length > 0) {
+      const idSet = new Set(preferred.problemIds);
+      candidates = CATALOG.filter((p) => idSet.has(p.leetcodeId));
+    }
+  }
+
+  const rec = recommendNextAction({ userProblems, attempts: attempts90, candidates, now });
   const memory = buildMemory(userProblems, now);
   const progress = buildProgress(userProblems, allAttempts, now);
   const topicMap = buildTopicMap(userProblems, allAttempts, now);
