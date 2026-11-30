@@ -9,7 +9,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import { SearchIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 
@@ -338,27 +346,31 @@ function ProblemPicker({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
-      <input
-        type="text"
-        placeholder="Search by name or ID..."
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        className="h-9 w-full rounded-lg border border-border bg-background px-3 text-sm outline-none focus:border-primary"
-      />
+      <div className="relative">
+        <SearchIcon className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+        <input
+          type="text"
+          placeholder="Search by name or ID..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="h-9 w-full rounded-lg border border-border bg-background pl-9 pr-3 text-sm outline-none focus:border-primary"
+        />
+      </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <select
-          value={topic}
-          onChange={(e) => setTopic(e.target.value)}
-          className="h-8 rounded-lg border border-border bg-background px-2 pr-6 text-xs outline-none focus:border-primary"
-        >
-          <option value="">All topics</option>
-          {ALL_TOPICS.map((t) => (
-            <option key={t} value={t}>
-              {t}
-            </option>
-          ))}
-        </select>
+        <Select value={topic} onValueChange={(val) => setTopic(val as string)}>
+          <SelectTrigger size="sm" className="text-xs">
+            <SelectValue placeholder="All topics" />
+          </SelectTrigger>
+          <SelectContent align="start">
+            <SelectItem value="">All topics</SelectItem>
+            {ALL_TOPICS.map((t) => (
+              <SelectItem key={t} value={t}>
+                {t}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
 
         {DIFFICULTIES.map((d) => (
           <button
