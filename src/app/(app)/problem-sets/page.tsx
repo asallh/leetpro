@@ -1,6 +1,7 @@
 import { getRequiredSession } from "@/lib/auth-server";
 import { prisma } from "@/lib/db";
 import { BLIND_75, GRIND_75, NEETCODE_150_IDS, type ListProblem } from "@/lib/data/problem-lists";
+import { CATALOG } from "@/lib/data/catalog";
 import { DifficultyBadge } from "@/components/difficulty-badge";
 import { PageHeader } from "@/components/page-header";
 import { SOLVED_CONFIDENCE, topicOf } from "@/lib/dashboard-insights";
@@ -8,6 +9,12 @@ import { estimateRecall, isFading } from "@/lib/recall";
 import { cn } from "@/lib/utils";
 import { Suspense } from "react";
 import Loading from "../loading";
+import {
+  CreateListButton,
+  SetPreferredButton,
+  DeleteListButton,
+  EditListProblems,
+} from "./study-list-actions";
 
 type State = "solved" | "fading" | "tried" | "todo";
 
@@ -31,10 +38,21 @@ function slug(title: string) {
 async function ListsContent() {
   const session = await getRequiredSession();
   const now = new Date();
-  const userProblems = await prisma.userProblem.findMany({
-    where: { userId: session.user.id },
-    include: { problem: true },
-  });
+
+  const [userProblems, studyLists, user] = await Promise.all([
+    prisma.userProblem.findMany({
+      where: { userId: session.user.id },
+      include: { problem: true },
+    }),
+    prisma.studyList.findMany({
+      where: { userId: session.user.id },
+      orderBy: { createdAt: "desc" },
+    }),
+    prisma.user.findUniqueOrThrow({
+      where: { id: session.user.id },
+      select: { preferredListId: true },
+    }),
+  ]);
 
   const stateById = new Map<number, State>();
   for (const up of userProblems) {
@@ -47,7 +65,9 @@ async function ListsContent() {
   }
   const stateOf = (id: number): State => stateById.get(id) ?? "todo";
 
-  const lists: { name: string; about: string; ids: number[]; problems: ListProblem[] }[] = [
+  const catalogById = new Map(CATALOG.map((p) => [p.leetcodeId, p]));
+
+  const builtInLists: { name: string; about: string; ids: number[]; problems: ListProblem[] }[] = [
     {
       name: "Blind 75",
       about: "The classic short list. Good if your interview is a few weeks away.",
@@ -71,11 +91,176 @@ async function ListsContent() {
   return (
     <div className="space-y-10">
       <PageHeader
-        title="Problem Sets"
-        description="How far you are through the lists most people prepare with. A problem counts as solved once you've logged it at confidence 3 or higher."
+        title="Problem sets"
+        description="Your custom study lists and the built-in lists most people prepare with."
+        action={<CreateListButton />}
       />
 
-      {lists.map((list) => {
+      {/* Custom study lists */}
+      {studyLists.map((list) => {
+        const isPreferred = user.preferredListId === list.id;
+        const solved = list.problemIds.filter((id) =>
+          ["solved", "fading"].includes(stateOf(id))
+        ).length;
+        const tried = list.problemIds.filter((id) => stateOf(id) === "tried").length;
+        const fading = list.problemIds.filter((id) => stateOf(id) === "fading").length;
+
+        const topicGroups = new Map<string, { leetcodeId: number; title: string; difficulty: "easy" | "medium" | "hard" }[]>();
+        for (const id of list.problemIds) {
+          const cat = catalogById.get(id);
+          const topic = cat ? topicOf({ leetcodeId: id, topics: cat.topics }) : "Other";
+          const title = cat?.title ?? `LeetCode #${id}`;
+          const difficulty = cat?.difficulty ?? "medium";
+          const group = topicGroups.get(topic) ?? [];
+          group.push({ leetcodeId: id, title, difficulty });
+          topicGroups.set(topic, group);
+        }
+
+        return (
+          <section
+            key={list.id}
+            aria-labelledby={slug(list.name)}
+            className={cn(
+              "rounded-2xl border bg-card p-5 sm:p-7",
+              isPreferred && "ring-1 ring-primary/30"
+            )}
+          >
+            <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-3">
+                  <h2 id={slug(list.name)} className="marker text-2xl font-bold">
+                    {list.name}
+                  </h2>
+                  <SetPreferredButton listId={list.id} isPreferred={isPreferred} />
+                </div>
+                {list.description && (
+                  <p className="mt-1 text-muted-foreground">{list.description}</p>
+                )}
+              </div>
+              <div className="flex items-center gap-3">
+                <p className="num text-lg">
+                  <span className="font-bold">{solved}</span>
+                  <span className="text-muted-foreground">
+                    {" "}
+                    of {list.problemIds.length} solved
+                  </span>
+                </p>
+              </div>
+            </div>
+
+            {list.problemIds.length > 0 && (
+              <>
+                <div
+                  className="mt-4 flex h-3 overflow-hidden rounded-full bg-secondary"
+                  role="img"
+                  aria-label={`${solved} of ${list.problemIds.length} solved, ${tried} more tried`}
+                >
+                  <span
+                    className="bg-remembered"
+                    style={{
+                      width: `${(solved / list.problemIds.length) * 100}%`,
+                    }}
+                  />
+                  <span
+                    className="bg-remembered/30"
+                    style={{
+                      width: `${(tried / list.problemIds.length) * 100}%`,
+                    }}
+                  />
+                </div>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  {tried > 0 && `${tried} tried but not solved yet. `}
+                  {fading > 0 && (
+                    <>
+                      <span className="highlight font-medium text-foreground">
+                        {fading} solved {fading === 1 ? "problem is" : "problems are"}{" "}
+                        fading
+                      </span>
+                      .
+                    </>
+                  )}
+                </p>
+              </>
+            )}
+
+            {list.problemIds.length === 0 && (
+              <p className="mt-3 text-sm text-muted-foreground">
+                No problems yet. Edit this list to add LeetCode problem IDs.
+              </p>
+            )}
+
+            {topicGroups.size > 0 && (
+              <details className="group mt-6">
+                <summary className="inline-flex cursor-pointer list-none items-center gap-2 rounded-lg text-sm font-semibold text-primary hover:underline [&::-webkit-details-marker]:hidden">
+                  <span className="group-open:hidden">Show problems by topic</span>
+                  <span className="hidden group-open:inline">Hide problems</span>
+                </summary>
+                <div className="mt-5 grid gap-x-10 gap-y-8 md:grid-cols-2">
+                  {[...topicGroups.entries()].map(([topic, problems]) => {
+                    const done = problems.filter((p) =>
+                      ["solved", "fading"].includes(stateOf(p.leetcodeId))
+                    ).length;
+                    return (
+                      <div key={topic}>
+                        <h3 className="flex items-baseline justify-between gap-3 border-b pb-2">
+                          <span className="font-semibold">{topic}</span>
+                          <span className="num text-sm text-muted-foreground">
+                            {done} of {problems.length}
+                          </span>
+                        </h3>
+                        <ul className="mt-2 space-y-1">
+                          {problems.map((p) => {
+                            const st = stateOf(p.leetcodeId);
+                            return (
+                              <li
+                                key={p.leetcodeId}
+                                className="flex items-center gap-3 py-1 text-[0.9375rem]"
+                              >
+                                <StateDot state={st} />
+                                <a
+                                  href={`https://leetcode.com/problems/${slug(p.title)}/`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className={cn(
+                                    "min-w-0 flex-1 truncate hover:underline",
+                                    st === "todo" && "text-muted-foreground"
+                                  )}
+                                >
+                                  <span className={st === "fading" ? "highlight" : undefined}>
+                                    {p.title}
+                                  </span>
+                                </a>
+                                <DifficultyBadge
+                                  difficulty={p.difficulty}
+                                  className="shrink-0 text-xs"
+                                />
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      </div>
+                    );
+                  })}
+                </div>
+              </details>
+            )}
+
+            <div className="mt-4 flex items-center gap-3">
+              <EditListProblems listId={list.id} listName={list.name} initialIds={list.problemIds} />
+              <DeleteListButton listId={list.id} listName={list.name} />
+            </div>
+          </section>
+        );
+      })}
+
+      {/* Built-in lists */}
+      {studyLists.length > 0 && (
+        <div className="border-t pt-2">
+          <h2 className="mb-6 text-lg font-semibold text-muted-foreground">Built-in lists</h2>
+        </div>
+      )}
+
+      {builtInLists.map((list) => {
         const solved = list.ids.filter((id) => ["solved", "fading"].includes(stateOf(id))).length;
         const tried = list.ids.filter((id) => stateOf(id) === "tried").length;
         const fading = list.ids.filter((id) => stateOf(id) === "fading").length;
