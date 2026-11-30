@@ -1,4 +1,5 @@
 import { auth } from "@/lib/auth";
+import { trackFirstProblem } from "@/lib/analytics";
 import { prisma } from "@/lib/db";
 import { lockUserProblem } from "@/lib/problem-lock";
 import { limitUser } from "@/lib/rate-limit";
@@ -88,6 +89,11 @@ export async function POST(request: Request) {
 
     return { attempt, review };
   });
+
+  const totalAttempts = await prisma.attempt.count({ where: { userId } });
+  if (totalAttempts === 1) {
+    trackFirstProblem(userId);
+  }
 
   return NextResponse.json({
     ...attempt,
