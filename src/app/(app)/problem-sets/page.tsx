@@ -246,7 +246,7 @@ async function ListsContent() {
             )}
 
             <div className="mt-4 flex items-center gap-3">
-              <EditListProblems listId={list.id} initialIds={list.problemIds} />
+              <EditListProblems listId={list.id} listName={list.name} initialIds={list.problemIds} />
               <DeleteListButton listId={list.id} />
             </div>
           </section>

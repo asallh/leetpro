@@ -1,63 +1,202 @@
 "use client";
 
+import { CATALOG } from "@/lib/data/catalog";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
+
+const ALL_TOPICS = [...new Set(CATALOG.flatMap((p) => p.topics))].sort();
+const DIFFICULTIES = ["easy", "medium", "hard"] as const;
+type Difficulty = (typeof DIFFICULTIES)[number];
+
+const DIFF_LABEL: Record<Difficulty, string> = {
+  easy: "Easy",
+  medium: "Medium",
+  hard: "Hard",
+};
+const DIFF_COLOR: Record<Difficulty, string> = {
+  easy: "text-remembered",
+  medium: "text-medium",
+  hard: "text-destructive",
+};
+
+// ---------- CreateListButton ----------
 
 export function CreateListButton() {
   const router = useRouter();
-  const [pending, startTransition] = useTransition();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [selected, setSelected] = useState<Set<number>>(new Set());
+  const [pending, startTransition] = useTransition();
 
-  async function handleCreate() {
+  function toggle(id: number) {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  function handleOpen() {
+    setName("");
+    setDescription("");
+    setSelected(new Set());
+    setOpen(true);
+  }
+
+  function handleCreate() {
     if (!name.trim()) return;
     startTransition(async () => {
       const res = await fetch("/api/study-lists", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: name.trim() }),
+        body: JSON.stringify({
+          name: name.trim(),
+          description: description.trim() || undefined,
+          problemIds: [...selected],
+        }),
       });
       if (res.ok) {
-        setName("");
         setOpen(false);
         router.refresh();
       }
     });
   }
 
-  if (!open) {
-    return (
-      <Button variant="default" size="default" onClick={() => setOpen(true)}>
+  return (
+    <>
+      <Button variant="default" size="default" onClick={handleOpen}>
         + New list
       </Button>
-    );
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="flex max-h-[85vh] flex-col sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>New study list</DialogTitle>
+          </DialogHeader>
+
+          <div className="space-y-2">
+            <input
+              autoFocus
+              type="text"
+              placeholder="List name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="h-9 w-full rounded-lg border border-border bg-background px-3 text-sm outline-none focus:border-primary"
+            />
+            <input
+              type="text"
+              placeholder="Description (optional)"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              className="h-9 w-full rounded-lg border border-border bg-background px-3 text-sm text-muted-foreground outline-none focus:border-primary"
+            />
+          </div>
+
+          <ProblemPicker selected={selected} onToggle={toggle} />
+
+          <DialogFooter>
+            <div className="flex w-full items-center justify-between">
+              <span className="text-sm text-muted-foreground">
+                {selected.size}{" "}
+                {selected.size === 1 ? "problem" : "problems"} selected
+              </span>
+              <Button
+                disabled={!name.trim() || pending}
+                onClick={handleCreate}
+              >
+                {pending ? "Creating..." : "Create list"}
+              </Button>
+            </div>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
+// ---------- EditListProblems ----------
+
+export function EditListProblems({
+  listId,
+  listName,
+  initialIds,
+}: {
+  listId: string;
+  listName: string;
+  initialIds: number[];
+}) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [selected, setSelected] = useState<Set<number>>(new Set(initialIds));
+  const [pending, startTransition] = useTransition();
+
+  function toggle(id: number) {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  function handleOpen() {
+    setSelected(new Set(initialIds));
+    setOpen(true);
+  }
+
+  function handleSave() {
+    startTransition(async () => {
+      await fetch(`/api/study-lists/${listId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ problemIds: [...selected] }),
+      });
+      setOpen(false);
+      router.refresh();
+    });
   }
 
   return (
-    <div className="flex items-center gap-2">
-      <input
-        autoFocus
-        type="text"
-        placeholder="List name"
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") handleCreate();
-          if (e.key === "Escape") setOpen(false);
-        }}
-        className="h-8 rounded-lg border border-border bg-background px-3 text-sm outline-none focus:border-primary"
-      />
-      <Button size="default" disabled={!name.trim() || pending} onClick={handleCreate}>
-        {pending ? "Creating..." : "Create"}
+    <>
+      <Button variant="outline" size="xs" onClick={handleOpen}>
+        Edit problems
       </Button>
-      <Button variant="ghost" size="default" onClick={() => setOpen(false)}>
-        Cancel
-      </Button>
-    </div>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="flex max-h-[85vh] flex-col sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Edit problems &mdash; {listName}</DialogTitle>
+          </DialogHeader>
+
+          <ProblemPicker selected={selected} onToggle={toggle} />
+
+          <DialogFooter>
+            <div className="flex w-full items-center justify-between">
+              <span className="text-sm text-muted-foreground">
+                {selected.size}{" "}
+                {selected.size === 1 ? "problem" : "problems"} selected
+              </span>
+              <Button disabled={pending} onClick={handleSave}>
+                {pending ? "Saving..." : "Save"}
+              </Button>
+            </div>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
+
+// ---------- SetPreferredButton ----------
 
 export function SetPreferredButton({
   listId,
@@ -110,6 +249,8 @@ export function SetPreferredButton({
   );
 }
 
+// ---------- DeleteListButton ----------
+
 export function DeleteListButton({ listId }: { listId: string }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -126,7 +267,12 @@ export function DeleteListButton({ listId }: { listId: string }) {
     return (
       <span className="flex items-center gap-2 text-sm">
         <span className="text-muted-foreground">Delete this list?</span>
-        <Button variant="destructive" size="xs" disabled={pending} onClick={handleDelete}>
+        <Button
+          variant="destructive"
+          size="xs"
+          disabled={pending}
+          onClick={handleDelete}
+        >
           {pending ? "Deleting..." : "Yes, delete"}
         </Button>
         <Button variant="ghost" size="xs" onClick={() => setConfirming(false)}>
@@ -137,72 +283,184 @@ export function DeleteListButton({ listId }: { listId: string }) {
   }
 
   return (
-    <Button variant="ghost" size="xs" onClick={() => setConfirming(true)} className="text-muted-foreground">
+    <Button
+      variant="ghost"
+      size="xs"
+      onClick={() => setConfirming(true)}
+      className="text-muted-foreground"
+    >
       Delete
     </Button>
   );
 }
 
-export function EditListProblems({
-  listId,
-  initialIds,
+// ---------- ProblemPicker ----------
+
+function ProblemPicker({
+  selected,
+  onToggle,
 }: {
-  listId: string;
-  initialIds: number[];
+  selected: Set<number>;
+  onToggle: (id: number) => void;
 }) {
-  const router = useRouter();
-  const [editing, setEditing] = useState(false);
-  const [ids, setIds] = useState(initialIds.join(", "));
-  const [pending, startTransition] = useTransition();
+  const [search, setSearch] = useState("");
+  const [topic, setTopic] = useState("");
+  const [difficulty, setDifficulty] = useState<Difficulty | "">("");
 
-  function handleSave() {
-    const parsed = ids
-      .split(/[,\s]+/)
-      .map((s) => parseInt(s, 10))
-      .filter((n) => !isNaN(n) && n > 0);
+  const filtered = useMemo(() => {
+    const q = search.toLowerCase();
+    return CATALOG.filter((p) => {
+      if (
+        q &&
+        !p.title.toLowerCase().includes(q) &&
+        !String(p.leetcodeId).includes(q)
+      )
+        return false;
+      if (topic && !p.topics.includes(topic)) return false;
+      if (difficulty && p.difficulty !== difficulty) return false;
+      return true;
+    }).sort((a, b) => a.title.localeCompare(b.title));
+  }, [search, topic, difficulty]);
 
-    startTransition(async () => {
-      await fetch(`/api/study-lists/${listId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ problemIds: parsed }),
-      });
-      setEditing(false);
-      router.refresh();
-    });
-  }
-
-  if (!editing) {
-    return (
-      <Button variant="outline" size="xs" onClick={() => setEditing(true)}>
-        Edit
-      </Button>
-    );
-  }
+  const selectedInView = filtered.filter((p) =>
+    selected.has(p.leetcodeId)
+  ).length;
 
   return (
-    <div className="mt-3 space-y-2">
-      <label className="block text-sm text-muted-foreground">
-        LeetCode problem IDs (comma-separated)
-      </label>
-      <textarea
-        value={ids}
-        onChange={(e) => setIds(e.target.value)}
-        rows={3}
-        className="w-full rounded-lg border border-border bg-background p-3 text-sm font-mono outline-none focus:border-primary"
-        placeholder="1, 15, 121, 238"
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
+      <h3 className="text-sm font-semibold">Add problems</h3>
+
+      <input
+        type="text"
+        placeholder="Search by name or ID..."
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+        className="h-9 w-full rounded-lg border border-border bg-background px-3 text-sm outline-none focus:border-primary"
       />
-      <div className="flex gap-2">
-        <Button size="xs" disabled={pending} onClick={handleSave}>
-          {pending ? "Saving..." : "Save"}
-        </Button>
-        <Button variant="ghost" size="xs" onClick={() => setEditing(false)}>
-          Cancel
-        </Button>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <select
+          value={topic}
+          onChange={(e) => setTopic(e.target.value)}
+          className="h-8 rounded-lg border border-border bg-background px-2 pr-6 text-xs outline-none focus:border-primary"
+        >
+          <option value="">All topics</option>
+          {ALL_TOPICS.map((t) => (
+            <option key={t} value={t}>
+              {t}
+            </option>
+          ))}
+        </select>
+
+        {DIFFICULTIES.map((d) => (
+          <button
+            key={d}
+            type="button"
+            onClick={() => setDifficulty(difficulty === d ? "" : d)}
+            className={cn(
+              "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+              difficulty === d
+                ? cn("border-transparent bg-raised", DIFF_COLOR[d])
+                : "border-border text-muted-foreground hover:text-foreground"
+            )}
+          >
+            {DIFF_LABEL[d]}
+          </button>
+        ))}
+
+        {(search || topic || difficulty) && (
+          <button
+            type="button"
+            onClick={() => {
+              setSearch("");
+              setTopic("");
+              setDifficulty("");
+            }}
+            className="text-xs text-muted-foreground hover:text-foreground"
+          >
+            Clear
+          </button>
+        )}
       </div>
+
+      <div className="flex-1 overflow-y-auto rounded-lg border border-border">
+        {filtered.length === 0 ? (
+          <p className="p-6 text-center text-sm text-muted-foreground">
+            No problems match your search.
+          </p>
+        ) : (
+          <div className="divide-y divide-border">
+            {filtered.map((p) => {
+              const checked = selected.has(p.leetcodeId);
+              return (
+                <button
+                  key={p.leetcodeId}
+                  type="button"
+                  onClick={() => onToggle(p.leetcodeId)}
+                  className={cn(
+                    "flex w-full items-center gap-3 px-3 py-2 text-left text-sm transition-colors hover:bg-raised",
+                    checked && "bg-primary/5"
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "flex size-4 shrink-0 items-center justify-center rounded border transition-colors",
+                      checked
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : "border-muted-foreground/40"
+                    )}
+                  >
+                    {checked && (
+                      <svg
+                        width="10"
+                        height="10"
+                        viewBox="0 0 10 10"
+                        fill="none"
+                      >
+                        <path
+                          d="M2 5L4 7L8 3"
+                          stroke="currentColor"
+                          strokeWidth="1.5"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                    )}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate">
+                    {p.title}
+                    <span className="ml-1.5 text-xs text-muted-foreground">
+                      #{p.leetcodeId}
+                    </span>
+                  </span>
+                  <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">
+                    {p.topics[0]}
+                  </span>
+                  <span
+                    className={cn(
+                      "shrink-0 text-xs font-medium",
+                      DIFF_COLOR[p.difficulty]
+                    )}
+                  >
+                    {DIFF_LABEL[p.difficulty]}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      <p className="text-xs text-muted-foreground">
+        {filtered.length} of {CATALOG.length} problems
+        {selectedInView > 0 &&
+          ` · ${selectedInView} selected in view`}
+      </p>
     </div>
   );
 }
+
+// ---------- StarIcon ----------
 
 function StarIcon({ filled }: { filled: boolean }) {
   return (
