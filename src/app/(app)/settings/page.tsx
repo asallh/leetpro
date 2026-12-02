@@ -182,26 +182,18 @@ async function SettingsContent() {
         )}
       </div>
 
-      <div className="divide-y rounded-2xl border bg-card">
-        <Section
-          title="Report a bug"
-          description="Found something that doesn't work right? Let us know on GitHub."
+      <p className="text-sm text-muted-foreground">
+        Something not working?{" "}
+        <a
+          href="https://github.com/asallh/leetpro/issues/new?labels=bug&template=bug_report.md&title=%5BBug%5D+"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1 underline underline-offset-4 hover:text-foreground"
         >
-          <p className="max-w-[60ch] text-sm text-muted-foreground">
-            Opens a new issue on GitHub pre-filled with the bug report template.
-            Describe what happened, what you expected, and any steps to reproduce it.
-          </p>
-          <a
-            href="https://github.com/asallh/leetpro/issues/new?labels=bug&template=bug_report.md&title=%5BBug%5D+"
-            target="_blank"
-            rel="noopener noreferrer"
-            className={cn(buttonVariants({ variant: "outline", size: "lg" }), "rounded-lg")}
-          >
-            <Bug className="mr-2 h-4 w-4" />
-            Report a bug on GitHub
-          </a>
-        </Section>
-      </div>
+          <Bug className="h-3.5 w-3.5" />
+          Report a bug
+        </a>
+      </p>
 
       <section
         aria-labelledby="delete-account"
