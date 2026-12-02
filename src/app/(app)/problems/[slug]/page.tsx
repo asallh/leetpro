@@ -73,7 +73,11 @@ async function ProblemDetail({ params }: { params: PageProps<"/problems/[slug]">
         <div className="min-w-0 max-w-[44rem]">
           <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
             <DifficultyBadge difficulty={problem.difficulty} />
-            {problem.leetcodeId != null && <span className="num">LeetCode {problem.leetcodeId}</span>}
+            {problem.leetcodeId != null && (
+              <span className="num">
+                {problem.platform === "neetcode" ? "NeetCode" : "LeetCode"} {problem.leetcodeId}
+              </span>
+            )}
             <span>{topicOf(problem)}</span>
           </p>
           <h1 className="marker mt-3 text-[clamp(2.25rem,5vw,3.5rem)] leading-[1.05] font-bold tracking-[-0.02em]">
@@ -95,7 +99,7 @@ async function ProblemDetail({ params }: { params: PageProps<"/problems/[slug]">
             rel="noopener noreferrer"
             className={cn(buttonVariants({ variant: "outline", size: "lg" }), "rounded-lg")}
           >
-            Open on LeetCode
+            Open on {problem.platform === "neetcode" ? "NeetCode" : "LeetCode"}
           </a>
           <ReviewAttemptDialog problemId={problem.id} problemTitle={problem.title} />
         </div>
@@ -156,7 +160,7 @@ async function ProblemDetail({ params }: { params: PageProps<"/problems/[slug]">
           <div className="mt-6 rounded-2xl border border-dashed px-6 py-10">
             <p className="marker text-xl font-bold">Nothing logged yet.</p>
             <p className="mt-2 max-w-[52ch] text-muted-foreground">
-              Solve it on LeetCode, then log the attempt here. Its first review date is set from how confident you felt.
+              Solve it on {problem.platform === "neetcode" ? "NeetCode" : "LeetCode"}, then log the attempt here. Its first review date is set from how confident you felt.
             </p>
           </div>
         ) : (

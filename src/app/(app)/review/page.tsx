@@ -86,7 +86,7 @@ async function ReviewContent() {
                     rel="noopener noreferrer"
                     className={cn(buttonVariants({ variant: "outline", size: "lg" }), "rounded-lg")}
                   >
-                    Open on LeetCode
+                    Open on {up.problem.platform === "neetcode" ? "NeetCode" : "LeetCode"}
                   </a>
                   <ReviewAttemptDialog problemId={up.problemId} problemTitle={up.problem.title} />
                 </div>
