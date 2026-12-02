@@ -10,7 +10,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { LogOut, Settings } from "lucide-react";
+import { Bug, LogOut, Settings } from "lucide-react";
 
 export function UserMenu() {
   const { data: session } = useSession();
@@ -45,6 +45,19 @@ export function UserMenu() {
           <Settings className="mr-2 h-4 w-4" />
           Settings
         </DropdownMenuItem>
+        <DropdownMenuItem
+          onClick={() =>
+            window.open(
+              "https://github.com/asallh/leetpro/issues/new?labels=bug&template=bug_report.md&title=%5BBug%5D+",
+              "_blank",
+              "noopener,noreferrer",
+            )
+          }
+        >
+          <Bug className="mr-2 h-4 w-4" />
+          Report a bug
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
         <DropdownMenuItem
           onClick={() => signOut({ fetchOptions: { onSuccess: () => { router.push("/sign-in"); } } })}
           className="text-destructive"

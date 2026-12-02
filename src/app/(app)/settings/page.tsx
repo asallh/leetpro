@@ -8,7 +8,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { format, formatDistanceToNowStrict } from "date-fns";
-import { Download, ExternalLink } from "lucide-react";
+import { Bug, Download, ExternalLink } from "lucide-react";
 import { Suspense } from "react";
 import Loading from "../loading";
 import {
@@ -180,6 +180,27 @@ async function SettingsContent() {
             </a>
           </Section>
         )}
+      </div>
+
+      <div className="divide-y rounded-2xl border bg-card">
+        <Section
+          title="Report a bug"
+          description="Found something that doesn't work right? Let us know on GitHub."
+        >
+          <p className="max-w-[60ch] text-sm text-muted-foreground">
+            Opens a new issue on GitHub pre-filled with the bug report template.
+            Describe what happened, what you expected, and any steps to reproduce it.
+          </p>
+          <a
+            href="https://github.com/asallh/leetpro/issues/new?labels=bug&template=bug_report.md&title=%5BBug%5D+"
+            target="_blank"
+            rel="noopener noreferrer"
+            className={cn(buttonVariants({ variant: "outline", size: "lg" }), "rounded-lg")}
+          >
+            <Bug className="mr-2 h-4 w-4" />
+            Report a bug on GitHub
+          </a>
+        </Section>
       </div>
 
       <section
