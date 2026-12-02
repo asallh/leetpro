@@ -6,6 +6,8 @@ import { estimateRecall, isFading } from "@/lib/recall";
 import { topicOf } from "@/lib/dashboard-insights";
 import { HELP_LABELS, RESULT_LABELS } from "@/lib/dashboard-metrics";
 import { cn } from "@/lib/utils";
+import { buttonVariants } from "@/components/ui/button";
+import { ArrowUpRight } from "lucide-react";
 import { lastAttemptPlatform, platformLabel } from "@/lib/platform";
 import { Prose } from "@/components/prose";
 import { ReviewAttemptDialog } from "../../review/review-attempt-dialog";
@@ -98,22 +100,21 @@ async function ProblemDetail({ params }: { params: PageProps<"/problems/[slug]">
             />
           </p>
         </div>
-        <div className="flex flex-col items-start gap-2">
+        <div className="flex flex-wrap items-center gap-1">
           <ReviewAttemptDialog problemId={problem.id} problemTitle={problem.title} />
-          <p className="flex flex-wrap gap-x-3 text-sm text-muted-foreground">
-            <span>Open on</span>
-            {sites.map((site) => (
-              <a
-                key={site.label}
-                href={site.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:text-foreground hover:underline"
-              >
-                {site.label} ↗
-              </a>
-            ))}
-          </p>
+          {sites.map((site) => (
+            <a
+              key={site.label}
+              href={site.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Open on ${site.label}`}
+              className={cn(buttonVariants({ variant: "ghost", size: "lg" }), "rounded-lg text-muted-foreground")}
+            >
+              {site.label}
+              <ArrowUpRight data-icon="inline-end" aria-hidden="true" />
+            </a>
+          ))}
         </div>
       </header>
 
