@@ -34,6 +34,7 @@ export type CandidateProblem = {
   difficulty: "easy" | "medium" | "hard";
   url: string;
   leetcodeId: number | null;
+  platform: string;
   topics: string[];
   lists: string[];
 };

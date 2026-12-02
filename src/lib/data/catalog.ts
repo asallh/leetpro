@@ -6,6 +6,7 @@ export type CatalogProblem = {
   difficulty: "easy" | "medium" | "hard";
   url: string;
   leetcodeId: number;
+  platform: string;
   /** Roadmap category, e.g. "Arrays & Hashing". */
   topics: string[];
   lists: string[];
@@ -41,6 +42,7 @@ function build(): CatalogProblem[] {
         difficulty: p.difficulty,
         url: `https://leetcode.com/problems/${toSlug(p.title)}/`,
         leetcodeId: p.leetcodeId,
+        platform: "leetcode",
         topics: [p.category],
         lists: [list, ...(neetcode.has(p.leetcodeId) ? ["neetcode150"] : [])],
       });
