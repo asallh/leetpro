@@ -1,4 +1,4 @@
-import { BLIND_75, GRIND_75, NEETCODE_150_IDS } from "@/lib/data/problem-lists";
+import { BLIND_75, GRIND_75, NEETCODE_150 } from "@/lib/data/problem-lists";
 
 export type CatalogProblem = {
   id: string;
@@ -24,11 +24,12 @@ function toSlug(title: string): string {
 
 function build(): CatalogProblem[] {
   const byId = new Map<number, CatalogProblem>();
-  const neetcode = new Set(NEETCODE_150_IDS);
-
+  // Blind 75 and Grind 75 go first so their existing categories win for shared
+  // problems; NeetCode 150 adds the rest.
   for (const [list, problems] of [
     ["blind75", BLIND_75],
     ["grind75", GRIND_75],
+    ["neetcode150", NEETCODE_150],
   ] as const) {
     for (const p of problems) {
       const existing = byId.get(p.leetcodeId);
@@ -44,7 +45,7 @@ function build(): CatalogProblem[] {
         leetcodeId: p.leetcodeId,
         platform: "leetcode",
         topics: [p.category],
-        lists: [list, ...(neetcode.has(p.leetcodeId) ? ["neetcode150"] : [])],
+        lists: [list],
       });
     }
   }
