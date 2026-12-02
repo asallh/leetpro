@@ -55,6 +55,7 @@ export async function POST(request: Request) {
         notes: data.notes,
         solution: data.solution,
         language: data.language,
+        platform: data.platform ?? null,
         prevInterval: existingStatus?.reviewInterval ?? 0,
         prevStatus: existingStatus?.status ?? "new_problem",
         patterns: data.patterns ?? [],

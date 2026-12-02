@@ -1,5 +1,6 @@
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { findLeetcodeTwin } from "@/lib/problem-twin";
 import { limitUser } from "@/lib/rate-limit";
 import { detectProblemSchema } from "@/lib/validations";
 import { headers } from "next/headers";
@@ -20,6 +21,13 @@ export async function POST(request: Request) {
   }
 
   const data = parsed.data;
+
+  // Log a NeetCode page against its LeetCode problem so each problem has
+  // one entry; the attempt records which site it was solved on.
+  if (data.platform === "neetcode") {
+    const twin = await findLeetcodeTwin(data);
+    if (twin) return NextResponse.json(twin);
+  }
 
   // Problem rows are shared by every user, so a client may only create a
   // missing problem, never rewrite an existing one. The link is built here

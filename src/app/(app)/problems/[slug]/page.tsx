@@ -7,6 +7,7 @@ import { estimateRecall, isFading } from "@/lib/recall";
 import { topicOf } from "@/lib/dashboard-insights";
 import { HELP_LABELS, RESULT_LABELS } from "@/lib/dashboard-metrics";
 import { cn } from "@/lib/utils";
+import { lastAttemptPlatform, platformLabel } from "@/lib/platform";
 import { Prose } from "@/components/prose";
 import { ReviewAttemptDialog } from "../../review/review-attempt-dialog";
 import { MemoryTrace } from "./memory-trace";
@@ -62,6 +63,14 @@ async function ProblemDetail({ params }: { params: PageProps<"/problems/[slug]">
   const recall = userProblem ? estimateRecall(userProblem.lastAttemptDate, userProblem.reviewInterval, now) : null;
   const fading = isFading(recall);
   const oldestFirst = [...attempts].reverse();
+  const lastPlatform = platformLabel(lastAttemptPlatform(attempts));
+  // One entry per problem: link to each site it's on.
+  const sites = [
+    { label: platformLabel(problem.platform) ?? "LeetCode", url: problem.url },
+    ...(problem.platform === "leetcode" && problem.neetcodeId
+      ? [{ label: "NeetCode", url: `https://neetcode.io/problems/${encodeURIComponent(problem.neetcodeId)}` }]
+      : []),
+  ];
 
   return (
     <div className="space-y-12">
@@ -73,12 +82,9 @@ async function ProblemDetail({ params }: { params: PageProps<"/problems/[slug]">
         <div className="min-w-0 max-w-[44rem]">
           <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
             <DifficultyBadge difficulty={problem.difficulty} />
-            {problem.leetcodeId != null && (
-              <span className="num">
-                {problem.platform === "neetcode" ? "NeetCode" : "LeetCode"} {problem.leetcodeId}
-              </span>
-            )}
+            {problem.leetcodeId != null && <span className="num">#{problem.leetcodeId}</span>}
             <span>{topicOf(problem)}</span>
+            {lastPlatform && <span>Last attempt on {lastPlatform}</span>}
           </p>
           <h1 className="marker mt-3 text-[clamp(2.25rem,5vw,3.5rem)] leading-[1.05] font-bold tracking-[-0.02em]">
             {fading ? <span className="highlight">{problem.title}</span> : problem.title}
@@ -93,14 +99,17 @@ async function ProblemDetail({ params }: { params: PageProps<"/problems/[slug]">
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <a
-            href={problem.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={cn(buttonVariants({ variant: "outline", size: "lg" }), "rounded-lg")}
-          >
-            Open on {problem.platform === "neetcode" ? "NeetCode" : "LeetCode"}
-          </a>
+          {sites.map((site) => (
+            <a
+              key={site.label}
+              href={site.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={cn(buttonVariants({ variant: "outline", size: "lg" }), "rounded-lg")}
+            >
+              Open on {site.label}
+            </a>
+          ))}
           <ReviewAttemptDialog problemId={problem.id} problemTitle={problem.title} />
         </div>
       </header>
@@ -160,7 +169,7 @@ async function ProblemDetail({ params }: { params: PageProps<"/problems/[slug]">
           <div className="mt-6 rounded-2xl border border-dashed px-6 py-10">
             <p className="marker text-xl font-bold">Nothing logged yet.</p>
             <p className="mt-2 max-w-[52ch] text-muted-foreground">
-              Solve it on {problem.platform === "neetcode" ? "NeetCode" : "LeetCode"}, then log the attempt here. Its first review date is set from how confident you felt.
+              Solve it on {sites.map((site) => site.label).join(" or ")}, then log the attempt here. Its first review date is set from how confident you felt.
             </p>
           </div>
         ) : (
@@ -205,6 +214,7 @@ async function ProblemDetail({ params }: { params: PageProps<"/problems/[slug]">
                       <span className="num">{a.timeMinutes != null ? `${a.timeMinutes} min` : "—"}</span>
                     </Detail>
                     <Detail label="Help">{HELP_LABELS[a.helpUsed]}</Detail>
+                    {platformLabel(a.platform) && <Detail label="Solved on">{platformLabel(a.platform)}</Detail>}
                     {a.language && <Detail label="Language">{a.language}</Detail>}
                   </dl>
 

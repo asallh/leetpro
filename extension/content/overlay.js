@@ -652,7 +652,12 @@ function showFeedbackOverlay(problemData, solution) {
     sync.dirty = false;
     const response = await send({
       type: "LOG_ATTEMPT",
-      data: { problemId: detected.data.id, ...withoutNulls(details()) },
+      data: {
+        problemId: detected.data.id,
+        // Where it was solved: the page's site, not the matched problem's.
+        platform: problemData.platform,
+        ...withoutNulls(details()),
+      },
     });
     if (!response?.success || !response.data?.id) {
       setStatus(errorText(response, "Couldn't log the attempt."), "err");
