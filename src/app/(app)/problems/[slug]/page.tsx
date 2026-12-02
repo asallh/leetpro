@@ -2,7 +2,6 @@ import { getRequiredSession } from "@/lib/auth-server";
 import { prisma } from "@/lib/db";
 import { DifficultyBadge } from "@/components/difficulty-badge";
 import { StatusLabel } from "@/components/page-header";
-import { buttonVariants } from "@/components/ui/button";
 import { estimateRecall, isFading } from "@/lib/recall";
 import { topicOf } from "@/lib/dashboard-insights";
 import { HELP_LABELS, RESULT_LABELS } from "@/lib/dashboard-metrics";
@@ -71,6 +70,7 @@ async function ProblemDetail({ params }: { params: PageProps<"/problems/[slug]">
       ? [{ label: "NeetCode", url: `https://neetcode.io/problems/${encodeURIComponent(problem.neetcodeId)}` }]
       : []),
   ];
+  const siteUrl = new Map(sites.map((site) => [site.label, site.url]));
 
   return (
     <div className="space-y-12">
@@ -98,19 +98,22 @@ async function ProblemDetail({ params }: { params: PageProps<"/problems/[slug]">
             />
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          {sites.map((site) => (
-            <a
-              key={site.label}
-              href={site.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={cn(buttonVariants({ variant: "outline", size: "lg" }), "rounded-lg")}
-            >
-              Open on {site.label}
-            </a>
-          ))}
+        <div className="flex flex-col items-start gap-2">
           <ReviewAttemptDialog problemId={problem.id} problemTitle={problem.title} />
+          <p className="flex flex-wrap gap-x-3 text-sm text-muted-foreground">
+            <span>Open on</span>
+            {sites.map((site) => (
+              <a
+                key={site.label}
+                href={site.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-foreground hover:underline"
+              >
+                {site.label} ↗
+              </a>
+            ))}
+          </p>
         </div>
       </header>
 
@@ -214,7 +217,11 @@ async function ProblemDetail({ params }: { params: PageProps<"/problems/[slug]">
                       <span className="num">{a.timeMinutes != null ? `${a.timeMinutes} min` : "—"}</span>
                     </Detail>
                     <Detail label="Help">{HELP_LABELS[a.helpUsed]}</Detail>
-                    {platformLabel(a.platform) && <Detail label="Solved on">{platformLabel(a.platform)}</Detail>}
+                    {platformLabel(a.platform) && (
+                      <Detail label="Solved on">
+                        <SiteLink label={platformLabel(a.platform)!} url={siteUrl.get(platformLabel(a.platform)!)} />
+                      </Detail>
+                    )}
                     {a.language && <Detail label="Language">{a.language}</Detail>}
                   </dl>
 
@@ -297,5 +304,14 @@ function Note({ label, children }: { label: string; children: string }) {
       <p className="text-sm text-muted-foreground">{label}</p>
       <Prose className="mt-1">{children}</Prose>
     </div>
+  );
+}
+
+function SiteLink({ label, url }: { label: string; url: string | undefined }) {
+  if (!url) return <>{label}</>;
+  return (
+    <a href={url} target="_blank" rel="noopener noreferrer" className="hover:underline">
+      {label} ↗
+    </a>
   );
 }
