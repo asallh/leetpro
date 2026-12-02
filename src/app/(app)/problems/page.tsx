@@ -206,7 +206,7 @@ async function ProblemsContent({ searchParams }: { searchParams: PageProps<"/pro
                               rel="noopener noreferrer"
                               className="text-muted-foreground hover:text-foreground hover:underline"
                             >
-                              LeetCode ↗
+                              {up.problem.platform === "neetcode" ? "NeetCode" : "LeetCode"} ↗
                             </a>
                           </div>
                         </TableCell>

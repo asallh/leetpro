@@ -55,7 +55,10 @@
       return (text) => {
         const body = parse(text);
         const result = body?.data ?? body?.result ?? body;
-        if (result?.status?.description === "Accepted") announce(id);
+        if (
+          result?.status?.description === "Accepted" ||
+          result?.statusDescription === "Accepted"
+        ) announce(id);
       };
     }
     return null;
