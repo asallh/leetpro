@@ -72,4 +72,36 @@ describe("planDuplicateMerges", () => {
       ]),
     ).toEqual([{ fromId: "nc", intoId: "lc1" }]);
   });
+
+  it("folds titles that differ only in punctuation", () => {
+    expect(
+      planDuplicateMerges([
+        { id: "lc", title: "Implement Trie (Prefix Tree)", platform: "leetcode", leetcodeId: 208 },
+        { id: "nc", title: "Implement Trie Prefix Tree", platform: "neetcode", leetcodeId: null },
+      ]),
+    ).toEqual([{ fromId: "nc", intoId: "lc" }]);
+  });
+
+  it("skips titles with no ASCII letters or digits", () => {
+    expect(
+      planDuplicateMerges([
+        { id: "lc", title: "两数之和", platform: "leetcode", leetcodeId: 1 },
+        { id: "nc", title: "两数之和", platform: "neetcode", leetcodeId: null },
+      ]),
+    ).toEqual([]);
+  });
+
+  it("merges every NeetCode twin, and a numbered row beats an unnumbered one", () => {
+    expect(
+      planDuplicateMerges([
+        { id: "lcx", title: "Two Sum", platform: "leetcode", leetcodeId: null },
+        { id: "lc", title: "Two Sum", platform: "leetcode", leetcodeId: 1 },
+        { id: "nc1", title: "Two Sum", platform: "neetcode", leetcodeId: null },
+        { id: "nc2", title: "two-sum", platform: "neetcode", leetcodeId: null },
+      ]),
+    ).toEqual([
+      { fromId: "nc1", intoId: "lc" },
+      { fromId: "nc2", intoId: "lc" },
+    ]);
+  });
 });

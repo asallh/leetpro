@@ -21,11 +21,13 @@ export async function GET(request: Request) {
   }
 
   // On NeetCode, the attempts may live on the LeetCode problem it mirrors.
+  // Older extension builds send no platform, so a slug miss still tries the
+  // NeetCode slug a merge stored on the LeetCode row.
   const problem =
     searchParams.get("platform") === "neetcode"
       ? ((await findLeetcodeTwin({ slug, title: searchParams.get("title") })) ??
         (await prisma.problem.findUnique({ where: { slug } })))
-      : await prisma.problem.findUnique({ where: { slug } });
+      : ((await prisma.problem.findUnique({ where: { slug } })) ?? (await findLeetcodeTwin({ slug })));
   if (!problem) {
     return NextResponse.json({ found: false });
   }

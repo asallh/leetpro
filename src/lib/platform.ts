@@ -1,7 +1,5 @@
 export type Platform = "leetcode" | "neetcode";
 
-export const PLATFORMS: readonly Platform[] = ["leetcode", "neetcode"];
-
 export function platformLabel(platform: string | null | undefined): string | null {
   if (platform === "neetcode") return "NeetCode";
   if (platform === "leetcode") return "LeetCode";

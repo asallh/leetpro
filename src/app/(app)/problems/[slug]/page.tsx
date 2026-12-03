@@ -311,8 +311,15 @@ function Note({ label, children }: { label: string; children: string }) {
 function SiteLink({ label, url }: { label: string; url: string | undefined }) {
   if (!url) return <>{label}</>;
   return (
-    <a href={url} target="_blank" rel="noopener noreferrer" className="hover:underline">
-      {label} ↗
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={`Open on ${label}`}
+      className="inline-flex items-center gap-0.5 hover:underline"
+    >
+      {label}
+      <ArrowUpRight className="size-3.5" aria-hidden="true" />
     </a>
   );
 }

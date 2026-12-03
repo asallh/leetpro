@@ -39,6 +39,10 @@ async function main() {
     if (!apply) continue;
 
     await prisma.$transaction(async (tx) => {
+      // Inserting an attempt takes a key-share lock on its problem row, so
+      // this holds off new attempts on the NeetCode row until the merge
+      // commits (they then get a 404 and re-detect onto the LeetCode row).
+      await tx.$executeRaw`SELECT id FROM problem WHERE id = ${fromId} FOR UPDATE`;
       const fromRow = await tx.problem.findUniqueOrThrow({ where: { id: fromId } });
       const intoRow = await tx.problem.findUniqueOrThrow({ where: { id: intoId } });
 
