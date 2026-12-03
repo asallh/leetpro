@@ -34,6 +34,7 @@ export type CandidateProblem = {
   difficulty: "easy" | "medium" | "hard";
   url: string;
   leetcodeId: number | null;
+  platform: string;
   topics: string[];
   lists: string[];
 };
@@ -218,14 +219,13 @@ export function pickNewProblems(
 
     let reason: string;
     if (weakConf != null) {
-      reason = `Weak topic (avg confidence ${weakConf.toFixed(1)}). A fresh ${best.difficulty} rebuilds the pattern.`;
+      reason = "Weak topic";
     } else if (counts.easy + counts.medium + counts.hard === 0) {
-      reason = `Next on the roadmap: ${topic}.`;
+      reason = "Next on the roadmap";
     } else if (best.difficulty !== "easy" && best.difficulty === target) {
-      const below = RANK_DIFFICULTY[DIFFICULTY_RANK[target] - 1];
-      reason = `${counts[below]} ${below} solved at confidence 4+ in ${topic}. Step up to ${target}.`;
+      reason = `Step up to ${target}`;
     } else {
-      reason = `Keep building ${topic}.`;
+      reason = "Keep building";
     }
 
     picks.push({ problem: best, topic, reason });

@@ -1,0 +1,27 @@
+import { prisma } from "@/lib/db";
+import { titleKey } from "@/lib/platform";
+
+/**
+ * The LeetCode problem a NeetCode page is about. NeetCode often gives a
+ * LeetCode problem its own slug ("two-integer-sum" for "two-sum"), so match
+ * on slug, the NeetCode slug a merge stored (neetcode_id), problem number, or
+ * title by titleKey: the same rule scripts/merge-platform-duplicates.ts uses,
+ * so a merged problem is never split again. Read-only: a client can't relink
+ * a shared problem row by sending a title.
+ */
+export async function findLeetcodeTwin(input: { slug: string; title?: string | null; leetcodeId?: number | null }) {
+  const key = titleKey(input.title?.slice(0, 200) ?? "");
+  const leetcodeId = input.leetcodeId ?? -1;
+  const rows = await prisma.$queryRaw<{ id: string }[]>`
+    SELECT id FROM problem
+    WHERE platform = 'leetcode'
+      AND (
+        slug = ${input.slug}
+        OR neetcode_id = ${input.slug}
+        OR leetcode_id = ${leetcodeId}
+        OR (${key} <> '' AND regexp_replace(lower(title), '[^a-z0-9]+', '', 'g') = ${key})
+      )
+    ORDER BY leetcode_id ASC NULLS LAST
+    LIMIT 1`;
+  return rows[0] ? prisma.problem.findUnique({ where: { id: rows[0].id } }) : null;
+}

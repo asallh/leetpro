@@ -34,6 +34,7 @@ export type UserProblemLike = {
     topics: string[];
     leetcodeId: number | null;
     url: string;
+    platform: string;
   };
 };
 
