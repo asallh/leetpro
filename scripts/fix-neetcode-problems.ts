@@ -27,11 +27,27 @@ for (const p of [...BLIND_75, ...GRIND_75, ...NEETCODE_150]) {
   difficultyByTitle.set(titleKey(p.title), p.difficulty);
 }
 
+function decodeEntities(text: string): string {
+  return text
+    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
+    .replace(/&quot;/g, '"')
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&amp;/g, "&");
+}
+
 async function neetcodeTitle(slug: string): Promise<string | null> {
-  const res = await fetch(`https://neetcode.io/problems/${slug}/question`);
-  if (!res.ok) return null;
-  const html = await res.text();
-  const raw = html.match(/<title>([^<]*)<\/title>/)?.[1];
+  // One unreachable page shouldn't stop the run; report it and move on.
+  let html: string;
+  try {
+    const res = await fetch(`https://neetcode.io/problems/${encodeURIComponent(slug)}/question`);
+    if (!res.ok) return null;
+    html = await res.text();
+  } catch {
+    return null;
+  }
+  const match = html.match(/<title>([^<]*)<\/title>/)?.[1];
+  const raw = match ? decodeEntities(match) : undefined;
   const title = raw?.replace(/\s*-\s*NeetCode\s*$/i, "").trim();
   // Pages without their own title (course lessons such as "dynamicArray")
   // serve the site title, "NeetCode | Coding Interview Prep, ...".
@@ -74,4 +90,9 @@ async function main() {
   );
 }
 
-main().finally(() => prisma.$disconnect());
+main()
+  .catch((err) => {
+    console.error(err);
+    process.exitCode = 1;
+  })
+  .finally(() => prisma.$disconnect());
