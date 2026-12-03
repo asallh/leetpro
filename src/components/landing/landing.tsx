@@ -140,8 +140,8 @@ export function Landing() {
         {/* Call to action under falling beams. */}
         <BackgroundBeamsWithCollision className="h-[34rem] border-t bg-[linear-gradient(to_bottom,var(--background),#1B1C20)] md:h-[38rem]">
           <div className="relative z-20 px-4 text-center">
-            <h2 className="marker mx-auto max-w-[16ch] text-[clamp(2.25rem,6vw,4.25rem)] leading-[1.04] font-bold tracking-[-0.02em]">
-              Walk into the interview remembering.
+            <h2 className="marker mx-auto max-w-[16ch] text-[clamp(2.75rem,8vw,6rem)] leading-[1.04] font-bold tracking-[-0.025em]">
+              Forget <span className="highlight">forgetting.</span>
             </h2>
             <p className="mx-auto mt-5 max-w-[44ch] text-lg text-muted-foreground">
               Free for 7 days. Add the extension, and let your next accepted submission log itself.
