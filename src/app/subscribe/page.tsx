@@ -6,6 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Logo } from "@/components/logo";
 import Link from "next/link";
 import { Check } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 const FEATURES = [
   "Spaced repetition scheduling",
@@ -15,13 +16,20 @@ const FEATURES = [
   "Custom study lists",
 ];
 
+type Plan = "monthly" | "annual";
+
 export default function SubscribePage() {
+  const [plan, setPlan] = useState<Plan>("monthly");
   const [loading, setLoading] = useState(false);
 
   async function startTrial() {
     setLoading(true);
     try {
-      const res = await fetch("/api/stripe/checkout", { method: "POST" });
+      const res = await fetch("/api/stripe/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ plan }),
+      });
       const data = await res.json();
       if (data.url) window.location.href = data.url;
     } finally {
@@ -40,10 +48,37 @@ export default function SubscribePage() {
             Start your free trial
           </CardTitle>
           <CardDescription>
-            7 days free, then $8/month. Cancel anytime.
+            7 days free, then {plan === "monthly" ? "$8/month" : "$72/year"}. Cancel anytime.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
+          <div className="flex gap-2 rounded-lg bg-raised p-1">
+            <button
+              type="button"
+              onClick={() => setPlan("monthly")}
+              className={cn(
+                "flex-1 rounded-md px-3 py-2 text-sm font-medium transition-colors",
+                plan === "monthly"
+                  ? "bg-card text-ink shadow-sm"
+                  : "text-muted-foreground hover:text-ink",
+              )}
+            >
+              Monthly · $8
+            </button>
+            <button
+              type="button"
+              onClick={() => setPlan("annual")}
+              className={cn(
+                "flex-1 rounded-md px-3 py-2 text-sm font-medium transition-colors",
+                plan === "annual"
+                  ? "bg-card text-ink shadow-sm"
+                  : "text-muted-foreground hover:text-ink",
+              )}
+            >
+              Annual · $72
+              <span className="ml-1.5 text-xs text-remembered">Save 25%</span>
+            </button>
+          </div>
           <ul className="space-y-3">
             {FEATURES.map((feature) => (
               <li key={feature} className="flex items-start gap-3 text-sm">
