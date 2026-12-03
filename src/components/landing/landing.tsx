@@ -53,12 +53,12 @@ export function Landing() {
                   />
                 </h1>
                 <p className="mx-auto mt-7 max-w-[54ch] text-lg text-muted-foreground sm:text-xl">
-                  LeetPro logs every problem you solve, works out which ones are slipping, and brings each back the night
-                  before you&apos;d lose it.
+                  You solved 150 LeetCode problems but can&apos;t remember half of them. LeetPro brings back the ones
+                  that are fading.
                 </p>
                 <div className="mt-9 mb-16 flex flex-wrap items-center justify-center gap-3 md:mb-24">
                   <Link href="/sign-up" className={cn(buttonVariants({ size: "lg" }), "h-12 rounded-full px-7 text-base")}>
-                    Create your account
+                    Start free trial
                   </Link>
                   <Link
                     href="/sign-in"
@@ -144,10 +144,10 @@ export function Landing() {
               Walk into the interview remembering.
             </h2>
             <p className="mx-auto mt-5 max-w-[44ch] text-lg text-muted-foreground">
-              Create an account, add the extension, and let your next accepted submission log itself.
+              Free for 7 days. Add the extension, and let your next accepted submission log itself.
             </p>
             <Link href="/sign-up" className={cn(buttonVariants({ size: "lg" }), "mt-9 h-12 rounded-full px-7 text-base")}>
-              Create your account
+              Start free trial
             </Link>
           </div>
         </BackgroundBeamsWithCollision>
@@ -164,7 +164,7 @@ export function Landing() {
               Sign in
             </Link>
             <Link href="/sign-up" className="hover:text-foreground">
-              Create an account
+              Start free trial
             </Link>
           </div>
         </div>
