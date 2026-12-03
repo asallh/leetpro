@@ -170,7 +170,7 @@ async function TodayContent() {
       platform: n.problem.platform,
       difficulty: n.problem.difficulty,
       recall: null,
-      note: `${n.topic}. ${n.reason}`,
+      note: `${n.topic} · ${n.reason}`,
     })),
   ];
 
