@@ -96,7 +96,13 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   }
 
   if (message.type === "GET_PROBLEM_STATS") {
-    apiRequest(`/api/problems/stats?slug=${encodeURIComponent(message.slug)}`)
+    apiRequest(
+      `/api/problems/stats?${new URLSearchParams({
+        slug: message.slug,
+        ...(message.platform ? { platform: message.platform } : {}),
+        ...(message.title ? { title: message.title } : {}),
+      })}`
+    )
       .then((data) => sendResponse({ success: true, data }))
       .catch(fail(sendResponse));
     return true;

@@ -200,14 +200,6 @@ async function ProblemsContent({ searchParams }: { searchParams: PageProps<"/pro
                             {up.problem.leetcodeId != null && (
                               <span className="num text-muted-foreground">#{up.problem.leetcodeId}</span>
                             )}
-                            <a
-                              href={up.problem.url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="text-muted-foreground hover:text-foreground hover:underline"
-                            >
-                              {up.problem.platform === "neetcode" ? "NeetCode" : "LeetCode"} ↗
-                            </a>
                           </div>
                         </TableCell>
                         <TableCell className="hidden text-muted-foreground md:table-cell">{topic || topicOf(up.problem)}</TableCell>

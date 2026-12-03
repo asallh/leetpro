@@ -37,6 +37,8 @@ export const logAttemptSchema = z.object({
   notes: z.string().max(10_000).optional(),
   solution: z.string().max(100_000).optional(),
   language: z.string().max(40).optional(),
+  // Where the attempt was solved; the extension sends it, the web form doesn't.
+  platform: z.enum(["leetcode", "neetcode"]).optional(),
   patterns: tagList.optional(),
 });
 
