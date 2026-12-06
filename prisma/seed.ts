@@ -25,6 +25,7 @@ async function main() {
       difficulty: "easy" | "medium" | "hard";
       category: string;
       lists: string[];
+      neetcodeSlug?: string;
     }
   >();
 
@@ -55,12 +56,14 @@ async function main() {
     const existing = allProblems.get(p.leetcodeId);
     if (existing) {
       if (!existing.lists.includes("neetcode150")) existing.lists.push("neetcode150");
+      existing.neetcodeSlug = p.neetcodeSlug;
     } else {
       allProblems.set(p.leetcodeId, {
         title: p.title,
         difficulty: p.difficulty,
         category: p.category,
         lists: ["neetcode150"],
+        neetcodeSlug: p.neetcodeSlug,
       });
     }
   }
@@ -75,6 +78,7 @@ async function main() {
         where: { slug },
         create: {
           leetcodeId,
+          neetcodeId: data.neetcodeSlug,
           title: data.title,
           slug,
           difficulty: data.difficulty,
@@ -86,6 +90,7 @@ async function main() {
         update: {
           lists: data.lists,
           topics: [data.category],
+          ...(data.neetcodeSlug ? { neetcodeId: data.neetcodeSlug } : {}),
         },
       });
       created++;
