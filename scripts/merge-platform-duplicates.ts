@@ -1,6 +1,8 @@
 /**
  * Folds NeetCode problem rows into the LeetCode row for the same problem
- * (matched by title), so each problem has one entry. Attempts move over and
+ * (matched by problem number, the NeetCode slug's number, or title), so each
+ * problem has one entry. NeetCode rows with no LeetCode twin get the problem
+ * number their NeetCode slug maps to, so they count on the problem lists. Attempts move over and
  * keep the platform they were solved on; each user's schedule for the
  * LeetCode problem is replayed from the combined attempts.
  *
@@ -12,7 +14,7 @@ import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { replayAttempts } from "../src/lib/attempt-replay";
-import { planDuplicateMerges } from "../src/lib/platform";
+import { neetcodeRowLeetcodeId, planDuplicateMerges } from "../src/lib/platform";
 
 const apply = process.argv.includes("--apply");
 const prisma = new PrismaClient({
@@ -26,10 +28,7 @@ async function main() {
   const merges = planDuplicateMerges(problems);
   const byId = new Map(problems.map((p) => [p.id, p]));
 
-  if (merges.length === 0) {
-    console.log("No duplicate problems to merge.");
-    return;
-  }
+  if (merges.length === 0) console.log("No duplicate problems to merge.");
 
   for (const { fromId, intoId } of merges) {
     const from = byId.get(fromId)!;
@@ -93,7 +92,26 @@ async function main() {
     });
   }
 
-  console.log(apply ? `Merged ${merges.length} problem(s).` : "Dry run. Re-run with --apply to merge.");
+  // NeetCode rows left without a LeetCode twin still need their problem
+  // number, or they never count on the NeetCode 150 / Blind 75 lists.
+  const merged = new Set(merges.map((m) => m.fromId));
+  const takenIds = new Set(problems.map((p) => p.leetcodeId).filter((id) => id != null));
+  let numbered = 0;
+  for (const p of problems) {
+    if (p.platform !== "neetcode" || p.leetcodeId != null || merged.has(p.id)) continue;
+    const id = neetcodeRowLeetcodeId(p);
+    if (id == null || takenIds.has(id)) continue;
+    takenIds.add(id);
+    numbered++;
+    console.log(`${p.slug} (NeetCode): set problem number #${id}`);
+    if (apply) await prisma.problem.update({ where: { id: p.id }, data: { leetcodeId: id } });
+  }
+
+  console.log(
+    apply
+      ? `Merged ${merges.length} problem(s), numbered ${numbered}.`
+      : "Dry run. Re-run with --apply to write.",
+  );
 }
 
 main()

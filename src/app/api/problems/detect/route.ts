@@ -1,5 +1,6 @@
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { leetcodeIdForNeetcodeSlug } from "@/lib/data/problem-lists";
 import { findLeetcodeTwin } from "@/lib/problem-twin";
 import { limitUser } from "@/lib/rate-limit";
 import { detectProblemSchema } from "@/lib/validations";
@@ -21,6 +22,13 @@ export async function POST(request: Request) {
   }
 
   const data = parsed.data;
+
+  // NeetCode pages don't carry the LeetCode number, and some retitle the
+  // problem, so look the number up from the NeetCode slug. Without it the
+  // problem never matches the NeetCode 150 / Blind 75 maps.
+  if (data.platform === "neetcode" && data.leetcodeId == null) {
+    data.leetcodeId = leetcodeIdForNeetcodeSlug(data.slug);
+  }
 
   // Log a NeetCode page against its LeetCode problem so each problem has
   // one entry; the attempt records which site it was solved on.

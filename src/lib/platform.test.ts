@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lastAttemptPlatform, planDuplicateMerges, platformLabel, titleKey } from "./platform";
+import { lastAttemptPlatform, neetcodeRowLeetcodeId, planDuplicateMerges, platformLabel, titleKey } from "./platform";
 
 describe("titleKey", () => {
   it("ignores case and punctuation", () => {
@@ -45,6 +45,21 @@ describe("lastAttemptPlatform", () => {
 });
 
 describe("planDuplicateMerges", () => {
+  it("folds a retitled NeetCode row into its LeetCode row by NeetCode slug (issue #44)", () => {
+    expect(
+      planDuplicateMerges([
+        { id: "lc", title: "Kth Largest Element in a Stream", platform: "leetcode", leetcodeId: 703 },
+        {
+          id: "nc",
+          title: "Kth Largest Integer in a Stream",
+          platform: "neetcode",
+          leetcodeId: null,
+          slug: "kth-largest-integer-in-a-stream",
+        },
+      ]),
+    ).toEqual([{ fromId: "nc", intoId: "lc" }]);
+  });
+
   it("folds a NeetCode row into the LeetCode row with the same title", () => {
     expect(
       planDuplicateMerges([
@@ -103,5 +118,20 @@ describe("planDuplicateMerges", () => {
       { fromId: "nc1", intoId: "lc" },
       { fromId: "nc2", intoId: "lc" },
     ]);
+  });
+});
+
+describe("neetcodeRowLeetcodeId", () => {
+  it("keeps a row's own number", () => {
+    expect(neetcodeRowLeetcodeId({ leetcodeId: 1, slug: "kth-largest-integer-in-a-stream" })).toBe(1);
+  });
+
+  it("maps a NeetCode 150 slug to its LeetCode number", () => {
+    expect(neetcodeRowLeetcodeId({ leetcodeId: null, slug: "kth-largest-integer-in-a-stream" })).toBe(703);
+  });
+
+  it("is null for a NeetCode-only slug", () => {
+    expect(neetcodeRowLeetcodeId({ leetcodeId: null, slug: "some-neetcode-original" })).toBeNull();
+    expect(neetcodeRowLeetcodeId({ leetcodeId: null })).toBeNull();
   });
 });

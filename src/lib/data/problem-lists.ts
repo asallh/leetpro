@@ -238,6 +238,20 @@ export const NEETCODE_150: ListProblem[] = [
 
 export const NEETCODE_150_IDS: number[] = NEETCODE_150.map((p) => p.leetcodeId);
 
+const LEETCODE_ID_BY_NEETCODE_SLUG = new Map(
+  NEETCODE_150.filter((p) => p.neetcodeSlug).map((p) => [p.neetcodeSlug!, p.leetcodeId]),
+);
+
+/**
+ * The LeetCode problem number for a neetcode.io slug, when it is a NeetCode
+ * 150 problem. NeetCode pages don't show the number, and some retitle the
+ * problem ("Kth Largest Integer in a Stream" for LeetCode 703), so the slug
+ * is the only reliable link back to LeetCode.
+ */
+export function leetcodeIdForNeetcodeSlug(slug: string): number | undefined {
+  return LEETCODE_ID_BY_NEETCODE_SLUG.get(slug);
+}
+
 export const GRIND_75: ListProblem[] = [
   { leetcodeId: 1, title: "Two Sum", difficulty: "easy", category: "Array" },
   { leetcodeId: 20, title: "Valid Parentheses", difficulty: "easy", category: "Stack" },
