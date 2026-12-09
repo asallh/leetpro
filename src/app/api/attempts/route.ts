@@ -2,6 +2,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { lockUserProblem } from "@/lib/problem-lock";
 import { limitUser } from "@/lib/rate-limit";
+import { clampLimit, readJson } from "@/lib/request";
 import { calculateNextReview } from "@/lib/spaced-repetition";
 import { logAttemptSchema } from "@/lib/validations";
 import { headers } from "next/headers";
@@ -15,7 +16,7 @@ export async function POST(request: Request) {
   const limited = await limitUser(session.user.id, "apiWrite");
   if (limited) return limited;
 
-  const body = await request.json();
+  const body = await readJson(request);
   const parsed = logAttemptSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
@@ -113,13 +114,13 @@ export async function GET(request: Request) {
   if (limited) return limited;
 
   const { searchParams } = new URL(request.url);
-  const limit = parseInt(searchParams.get("limit") ?? "20");
+  const limit = clampLimit(searchParams.get("limit"), 20, 100);
 
   const attempts = await prisma.attempt.findMany({
     where: { userId: session.user.id },
     include: { problem: true },
     orderBy: { date: "desc" },
-    take: Math.min(limit, 100),
+    take: limit,
   });
 
   return NextResponse.json(attempts);
