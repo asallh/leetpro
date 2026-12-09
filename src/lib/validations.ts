@@ -64,6 +64,12 @@ export const updateStudyListSchema = z.object({
   problemIds: z.array(z.number().int().positive()).max(500).optional(),
 });
 
+/** Query filters for GET /api/problems. */
+export const problemFiltersSchema = z.object({
+  difficulty: z.enum(["easy", "medium", "hard"]).optional(),
+  status: z.enum(["new_problem", "learning", "review", "mastered"]).optional(),
+});
+
 export type DetectProblemInput = z.infer<typeof detectProblemSchema>;
 export type LogAttemptInput = z.infer<typeof logAttemptSchema>;
 export type UpdateAttemptInput = z.infer<typeof updateAttemptSchema>;

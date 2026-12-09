@@ -3,6 +3,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { lockUserProblem } from "@/lib/problem-lock";
 import { limitUser } from "@/lib/rate-limit";
+import { readJson } from "@/lib/request";
 import { calculateNextReview } from "@/lib/spaced-repetition";
 import { updateAttemptSchema } from "@/lib/validations";
 import { headers } from "next/headers";
@@ -22,7 +23,7 @@ export async function PATCH(
   if (limited) return limited;
 
   const { id } = await ctx.params;
-  const parsed = updateAttemptSchema.safeParse(await request.json());
+  const parsed = updateAttemptSchema.safeParse(await readJson(request));
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
   }
