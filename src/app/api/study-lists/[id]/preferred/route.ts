@@ -30,7 +30,7 @@ export async function PUT(_request: Request, ctx: Ctx) {
   return NextResponse.json({ preferredListId: id });
 }
 
-export async function DELETE(_request: Request, _ctx: Ctx) {
+export async function DELETE() {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

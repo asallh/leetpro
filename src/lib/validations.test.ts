@@ -1,0 +1,74 @@
+import { describe, expect, it } from "vitest";
+import { createStudyListSchema, detectProblemSchema, logAttemptSchema, updateAttemptSchema } from "./validations";
+
+describe("detectProblemSchema", () => {
+  const base = { title: "Two Sum", slug: "two-sum", difficulty: "easy" };
+
+  it("defaults the platform to leetcode", () => {
+    expect(detectProblemSchema.parse(base).platform).toBe("leetcode");
+  });
+
+  it("accepts the url older extension builds still send", () => {
+    expect(detectProblemSchema.safeParse({ ...base, url: "https://leetcode.com/problems/two-sum/" }).success).toBe(true);
+  });
+
+  it("only accepts slug characters a URL path can't be tricked with", () => {
+    for (const slug of ["../admin", "two sum", "two/sum", "", "a?b"]) {
+      expect(detectProblemSchema.safeParse({ ...base, slug }).success).toBe(false);
+    }
+    expect(detectProblemSchema.safeParse({ ...base, slug: "two_sum-2" }).success).toBe(true);
+  });
+
+  it("caps tag lists", () => {
+    expect(detectProblemSchema.safeParse({ ...base, topics: Array(31).fill("x") }).success).toBe(false);
+    expect(detectProblemSchema.safeParse({ ...base, topics: [""] }).success).toBe(false);
+  });
+});
+
+describe("logAttemptSchema", () => {
+  const base = { problemId: "p1", result: "solved_independently", confidence: 4 };
+
+  it("defaults help used to none", () => {
+    expect(logAttemptSchema.parse(base).helpUsed).toBe("none");
+  });
+
+  it("keeps confidence to whole numbers 1 to 5", () => {
+    for (const confidence of [0, 6, 2.5]) {
+      expect(logAttemptSchema.safeParse({ ...base, confidence }).success).toBe(false);
+    }
+  });
+
+  it("rejects a non-positive time", () => {
+    expect(logAttemptSchema.safeParse({ ...base, timeMinutes: 0 }).success).toBe(false);
+  });
+
+  it("rejects nulls, which the extension strips before a POST", () => {
+    expect(logAttemptSchema.safeParse({ ...base, notes: null }).success).toBe(false);
+  });
+});
+
+describe("updateAttemptSchema", () => {
+  it("accepts nulls so a PATCH can clear a field", () => {
+    const parsed = updateAttemptSchema.parse({ notes: null, solution: null, language: null, timeMinutes: null });
+    expect(parsed).toEqual({ notes: null, solution: null, language: null, timeMinutes: null });
+  });
+
+  it("accepts an empty patch", () => {
+    expect(updateAttemptSchema.parse({})).toEqual({});
+  });
+
+  it("doesn't let a patch move an attempt to another problem", () => {
+    expect(updateAttemptSchema.parse({ problemId: "other", confidence: 3 })).toEqual({ confidence: 3 });
+  });
+});
+
+describe("createStudyListSchema", () => {
+  it("defaults to an empty problem list and caps its size", () => {
+    expect(createStudyListSchema.parse({ name: "Mine" }).problemIds).toEqual([]);
+    expect(createStudyListSchema.safeParse({ name: "Big", problemIds: Array.from({ length: 501 }, (_, i) => i + 1) }).success).toBe(false);
+  });
+
+  it("needs a name", () => {
+    expect(createStudyListSchema.safeParse({ name: "" }).success).toBe(false);
+  });
+});
