@@ -345,10 +345,6 @@ function ProblemPicker({
     }).sort((a, b) => a.title.localeCompare(b.title));
   }, [search, topic, difficulty]);
 
-  const selectedInView = filtered.filter((p) =>
-    selected.has(p.leetcodeId)
-  ).length;
-
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
       <div className="relative">
