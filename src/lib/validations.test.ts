@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createStudyListSchema, detectProblemSchema, logAttemptSchema, updateAttemptSchema } from "./validations";
+import { createStudyListSchema, detectProblemSchema, logAttemptSchema, problemFiltersSchema, updateAttemptSchema } from "./validations";
 
 describe("detectProblemSchema", () => {
   const base = { title: "Two Sum", slug: "two-sum", difficulty: "easy" };
@@ -70,5 +70,17 @@ describe("createStudyListSchema", () => {
 
   it("needs a name", () => {
     expect(createStudyListSchema.safeParse({ name: "" }).success).toBe(false);
+  });
+});
+
+describe("problemFiltersSchema", () => {
+  it("accepts known values and no filters", () => {
+    expect(problemFiltersSchema.parse({})).toEqual({});
+    expect(problemFiltersSchema.parse({ difficulty: "hard", status: "mastered" })).toEqual({ difficulty: "hard", status: "mastered" });
+  });
+
+  it("rejects unknown values instead of passing them to the database", () => {
+    expect(problemFiltersSchema.safeParse({ status: "foo" }).success).toBe(false);
+    expect(problemFiltersSchema.safeParse({ difficulty: "EASY" }).success).toBe(false);
   });
 });
