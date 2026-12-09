@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BLIND_75, NEETCODE_150, NEETCODE_150_IDS, listProblemUrl } from "./problem-lists";
+import { ALL_LISTS, BLIND_75, GRIND_75, NEETCODE_150, NEETCODE_150_IDS, listProblemUrl } from "./problem-lists";
 import { CATALOG } from "./catalog";
 import { TOPICS } from "./topics";
 
@@ -18,6 +18,39 @@ describe("NEETCODE_150", () => {
     const byId = new Map(CATALOG.map((p) => [p.leetcodeId, p]));
     for (const id of NEETCODE_150_IDS) {
       expect(byId.get(id)?.lists).toContain("neetcode150");
+    }
+  });
+});
+
+describe("list sizes", () => {
+  it.each(Object.values(ALL_LISTS))("$name has as many unique problems as it claims", ({ problems, total }) => {
+    expect(problems).toHaveLength(total);
+    expect(new Set(problems.map((p) => p.leetcodeId)).size).toBe(total);
+  });
+});
+
+describe("BLIND_75", () => {
+  it("files every problem under a roadmap topic", () => {
+    const topics = new Set<string>(TOPICS);
+    for (const p of BLIND_75) expect(topics.has(p.category)).toBe(true);
+  });
+
+  it("includes the classics it was missing", () => {
+    const ids = new Set(BLIND_75.map((p) => p.leetcodeId));
+    for (const id of [121, 238, 271]) expect(ids.has(id)).toBe(true);
+  });
+
+  it("is a subset of NeetCode 150, with the same titles", () => {
+    const nc = new Map(NEETCODE_150.map((p) => [p.leetcodeId, p.title]));
+    for (const p of BLIND_75) expect(nc.get(p.leetcodeId)).toBe(p.title);
+  });
+});
+
+describe("GRIND_75", () => {
+  it("has a title and difficulty for every problem", () => {
+    for (const p of GRIND_75) {
+      expect(p.title.length).toBeGreaterThan(0);
+      expect(["easy", "medium", "hard"]).toContain(p.difficulty);
     }
   });
 });

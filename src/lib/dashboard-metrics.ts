@@ -356,8 +356,11 @@ export function compareWindows(current: AttemptLike[], previous: AttemptLike[]) 
 
 export function formatDelta(value: number | null, digits = 1, suffix = ""): string {
   if (value === null || Number.isNaN(value)) return "—";
-  const sign = value > 0 ? "+" : "";
-  return `${sign}${value.toFixed(digits)}${suffix}`;
+  // Sign the rounded value, so a tiny change reads "0.0", not "+0.0" or "-0.0".
+  const rounded = Number(value.toFixed(digits));
+  if (rounded === 0) return `${(0).toFixed(digits)}${suffix}`;
+  const sign = rounded > 0 ? "+" : "";
+  return `${sign}${rounded.toFixed(digits)}${suffix}`;
 }
 
 export function formatPct(value: number | null): string {
@@ -367,10 +370,12 @@ export function formatPct(value: number | null): string {
 
 export function formatMinutes(value: number | null): string {
   if (value === null) return "—";
-  if (value >= 60) {
-    const h = Math.floor(value / 60);
-    const m = Math.round(value % 60);
+  // Round once up front so 119.6 reads "2h", not "1h 60m".
+  const total = Math.round(value);
+  if (total >= 60) {
+    const h = Math.floor(total / 60);
+    const m = total % 60;
     return m ? `${h}h ${m}m` : `${h}h`;
   }
-  return `${Math.round(value)}m`;
+  return `${total}m`;
 }

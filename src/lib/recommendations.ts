@@ -84,8 +84,7 @@ const NEW_PICKS = 3;
 const DAY_MS = 86_400_000;
 
 const DIFFICULTY_RANK = { easy: 0, medium: 1, hard: 2 } as const;
-const RANK_DIFFICULTY = ["easy", "medium", "hard"] as const;
-type Difficulty = (typeof RANK_DIFFICULTY)[number];
+type Difficulty = keyof typeof DIFFICULTY_RANK;
 
 function plural(n: number, word: string) {
   return `${n} ${word}${n === 1 ? "" : "s"}`;
