@@ -1,3 +1,5 @@
+import { leetcodeIdForNeetcodeSlug } from "./data/problem-lists";
+
 export type Platform = "leetcode" | "neetcode";
 
 export function platformLabel(platform: string | null | undefined): string | null {
@@ -38,18 +40,23 @@ export interface MergeCandidate {
   title: string;
   platform: string;
   leetcodeId: number | null;
+  slug?: string;
 }
 
 /**
  * Pairs each NeetCode-only problem row with the LeetCode row for the same
- * problem, so their attempts can live on one entry. A NeetCode row with no
- * LeetCode twin (a NeetCode-only problem) is left alone. When several
- * LeetCode rows share a title, the lowest problem number wins.
+ * problem, so their attempts can live on one entry. Rows match by problem
+ * number (the row's own, or the one its NeetCode slug maps to) or else by
+ * title. A NeetCode row with no LeetCode twin (a NeetCode-only problem) is
+ * left alone. When several LeetCode rows share a title, the lowest problem
+ * number wins.
  */
 export function planDuplicateMerges(problems: MergeCandidate[]): { fromId: string; intoId: string }[] {
   const leetcodeByTitle = new Map<string, MergeCandidate>();
+  const leetcodeById = new Map<number, MergeCandidate>();
   for (const p of problems) {
     if (p.platform !== "leetcode") continue;
+    if (p.leetcodeId != null) leetcodeById.set(p.leetcodeId, p);
     const key = titleKey(p.title);
     if (!key) continue;
     const current = leetcodeByTitle.get(key);
@@ -61,8 +68,23 @@ export function planDuplicateMerges(problems: MergeCandidate[]): { fromId: strin
   const merges: { fromId: string; intoId: string }[] = [];
   for (const p of problems) {
     if (p.platform !== "neetcode") continue;
-    const into = leetcodeByTitle.get(titleKey(p.title));
+    const id = neetcodeRowLeetcodeId(p);
+    const into = (id != null ? leetcodeById.get(id) : undefined) ?? leetcodeByTitle.get(titleKey(p.title));
     if (into && into.id !== p.id) merges.push({ fromId: p.id, intoId: into.id });
   }
   return merges;
+}
+
+/** The LeetCode number a NeetCode row stands for: its own, or its slug's. */
+export function neetcodeRowLeetcodeId(p: Pick<MergeCandidate, "leetcodeId" | "slug">): number | null {
+  return p.leetcodeId ?? (p.slug ? leetcodeIdForNeetcodeSlug(p.slug) : undefined) ?? null;
+}
+
+/**
+ * Of the rows that match a page by slug or by problem number, the one to log
+ * against: the row with the page's own slug, or else the row that already
+ * holds the number (a NeetCode page logged before its LeetCode page).
+ */
+export function pickExistingProblem<T extends { slug: string }>(rows: T[], slug: string): T | null {
+  return rows.find((r) => r.slug === slug) ?? rows[0] ?? null;
 }
