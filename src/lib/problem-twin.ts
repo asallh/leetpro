@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/db";
-import { titleKey } from "@/lib/platform";
+import { pickExistingProblem, titleKey } from "@/lib/platform";
 
 /**
  * The LeetCode problem a NeetCode page is about. NeetCode often gives a
@@ -24,4 +24,20 @@ export async function findLeetcodeTwin(input: { slug: string; title?: string | n
     ORDER BY leetcode_id ASC NULLS LAST
     LIMIT 1`;
   return rows[0] ? prisma.problem.findUnique({ where: { id: rows[0].id } }) : null;
+}
+
+/**
+ * The problem row a page already has: the one with its slug, or the one that
+ * holds its problem number. leetcode_id is unique, and a NeetCode page logged
+ * first is saved with the LeetCode number, so creating a second row for that
+ * number would fail. Read-only, like findLeetcodeTwin.
+ */
+export async function findExistingProblem(input: { slug: string; leetcodeId?: number | null }) {
+  const rows = await prisma.problem.findMany({
+    where: {
+      OR: [{ slug: input.slug }, ...(input.leetcodeId != null ? [{ leetcodeId: input.leetcodeId }] : [])],
+    },
+    take: 2,
+  });
+  return pickExistingProblem(rows, input.slug);
 }

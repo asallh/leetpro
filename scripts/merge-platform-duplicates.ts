@@ -2,9 +2,9 @@
  * Folds NeetCode problem rows into the LeetCode row for the same problem
  * (matched by problem number, the NeetCode slug's number, or title), so each
  * problem has one entry. NeetCode rows with no LeetCode twin get the problem
- * number their NeetCode slug maps to, so they count on the problem lists. Attempts move over and
- * keep the platform they were solved on; each user's schedule for the
- * LeetCode problem is replayed from the combined attempts.
+ * number their NeetCode slug maps to, so they count on the problem lists.
+ * Attempts move over and keep the platform they were solved on; each user's
+ * schedule for the LeetCode problem is replayed from the combined attempts.
  *
  * Run after the attempt_platform migration:
  *   npx tsx scripts/merge-platform-duplicates.ts           # dry run

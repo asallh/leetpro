@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { lastAttemptPlatform, neetcodeRowLeetcodeId, planDuplicateMerges, platformLabel, titleKey } from "./platform";
+import {
+  lastAttemptPlatform,
+  neetcodeRowLeetcodeId,
+  pickExistingProblem,
+  planDuplicateMerges,
+  platformLabel,
+  titleKey,
+} from "./platform";
 
 describe("titleKey", () => {
   it("ignores case and punctuation", () => {
@@ -133,5 +140,24 @@ describe("neetcodeRowLeetcodeId", () => {
   it("is null for a NeetCode-only slug", () => {
     expect(neetcodeRowLeetcodeId({ leetcodeId: null, slug: "some-neetcode-original" })).toBeNull();
     expect(neetcodeRowLeetcodeId({ leetcodeId: null })).toBeNull();
+  });
+});
+
+describe("pickExistingProblem", () => {
+  it("prefers the row with the page's own slug", () => {
+    const rows = [
+      { id: "nc", slug: "kth-largest-integer-in-a-stream" },
+      { id: "lc", slug: "kth-largest-element-in-a-stream" },
+    ];
+    expect(pickExistingProblem(rows, "kth-largest-element-in-a-stream")?.id).toBe("lc");
+  });
+
+  it("falls back to the NeetCode row that holds the number", () => {
+    const rows = [{ id: "nc", slug: "kth-largest-integer-in-a-stream" }];
+    expect(pickExistingProblem(rows, "kth-largest-element-in-a-stream")?.id).toBe("nc");
+  });
+
+  it("is null when nothing matches", () => {
+    expect(pickExistingProblem([], "two-sum")).toBeNull();
   });
 });

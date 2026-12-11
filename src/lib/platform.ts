@@ -79,3 +79,12 @@ export function planDuplicateMerges(problems: MergeCandidate[]): { fromId: strin
 export function neetcodeRowLeetcodeId(p: Pick<MergeCandidate, "leetcodeId" | "slug">): number | null {
   return p.leetcodeId ?? (p.slug ? leetcodeIdForNeetcodeSlug(p.slug) : undefined) ?? null;
 }
+
+/**
+ * Of the rows that match a page by slug or by problem number, the one to log
+ * against: the row with the page's own slug, or else the row that already
+ * holds the number (a NeetCode page logged before its LeetCode page).
+ */
+export function pickExistingProblem<T extends { slug: string }>(rows: T[], slug: string): T | null {
+  return rows.find((r) => r.slug === slug) ?? rows[0] ?? null;
+}
