@@ -54,6 +54,41 @@ To start over with the same LeetPro account, cancel the subscription in the
 Stripe dashboard (or from Settings → Manage subscription) and go back to
 /subscribe.
 
+## Automated suites
+
+Two suites cover the cards on Stripe's testing page
+(https://docs.stripe.com/testing). The cards and what each should do are
+listed once, in `src/lib/stripe-test-cards.ts`.
+
+- **`pnpm test`** (offline, part of the normal run).
+  `src/lib/stripe-webhook.test.ts` feeds each card's outcome through the
+  webhook code with a fake Stripe and database. It checks that only a card
+  that paid lets the user in, and that trial end, failed renewals,
+  cancellation, pausing, late events and forged signatures are handled.
+  `stripe-test-cards.test.ts` checks the card list itself.
+- **`pnpm test:stripe`** (live, about 40 seconds). `src/lib/stripe-payments.stripe.test.ts`
+  sends every card to Stripe test mode with `STRIPE_SECRET_KEY`, which must
+  be a test key or the suite is skipped. For each card it creates a real
+  subscription, checks the result (paid, declined with the right code,
+  waiting on 3D Secure, or charge failed), then runs it through the app's
+  webhook code. It also starts two trials, and moves a test clock past the
+  trial end to check that a failing card goes `past_due`. Every customer it
+  creates is deleted at the end. Leftovers from a crashed run carry the
+  metadata `leetproTestSuite`.
+
+What the live suite showed that the docs don't say up front:
+
+| Card | Outcome on a subscription |
+| --- | --- |
+| Brands, most countries, CVC/postal check fails, elevated risk, 3DS optional | Paid; `active` |
+| Generic, insufficient funds, lost, stolen, expired, incorrect CVC, processing error, velocity | Refused when the card is saved; no subscription |
+| `4000 0000 0000 0341`, `4100 0000 0000 0019` (Radar block) | Card saves, payment fails (Radar: `fraudulent`); `incomplete` |
+| `4000 0027 6000 3184`, `4000 0025 0000 3155`, India `4000 0035 6000 0008` | Payment waits on 3D Secure; `incomplete` |
+
+With the 7-day trial, every card that can be saved starts as `trialing`.
+The outcome above happens when the trial ends: a failed payment then gives
+`past_due`.
+
 ## Testing what happens after the trial
 
 The trial lasts 7 days, so the first real charge, and the declines and

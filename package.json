@@ -14,7 +14,8 @@
     "db:generate": "prisma generate",
     "db:studio": "prisma studio",
     "test": "vitest run",
-    "stripe:listen": "bash scripts/stripe-listen.sh"
+    "stripe:listen": "bash scripts/stripe-listen.sh",
+    "test:stripe": "vitest run --config vitest.stripe.config.mts"
   },
   "prisma": {
     "seed": "npx tsx prisma/seed.ts"
