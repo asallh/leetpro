@@ -3,6 +3,8 @@ export interface ListProblem {
   title: string;
   difficulty: "easy" | "medium" | "hard";
   category: string;
+  /** NeetCode's own URL slug (neetcode.io/problems/<slug>), which often differs from LeetCode's. */
+  neetcodeSlug?: string;
 }
 
 export const BLIND_75: ListProblem[] = [
@@ -11,9 +13,12 @@ export const BLIND_75: ListProblem[] = [
   { leetcodeId: 128, title: "Longest Consecutive Sequence", difficulty: "medium", category: "Arrays & Hashing" },
   { leetcodeId: 217, title: "Contains Duplicate", difficulty: "easy", category: "Arrays & Hashing" },
   { leetcodeId: 242, title: "Valid Anagram", difficulty: "easy", category: "Arrays & Hashing" },
+  { leetcodeId: 271, title: "Encode and Decode Strings", difficulty: "medium", category: "Arrays & Hashing" },
+  { leetcodeId: 238, title: "Product of Array Except Self", difficulty: "medium", category: "Arrays & Hashing" },
   { leetcodeId: 125, title: "Valid Palindrome", difficulty: "easy", category: "Two Pointers" },
   { leetcodeId: 15, title: "3Sum", difficulty: "medium", category: "Two Pointers" },
   { leetcodeId: 11, title: "Container With Most Water", difficulty: "medium", category: "Two Pointers" },
+  { leetcodeId: 121, title: "Best Time to Buy and Sell Stock", difficulty: "easy", category: "Sliding Window" },
   { leetcodeId: 3, title: "Longest Substring Without Repeating Characters", difficulty: "medium", category: "Sliding Window" },
   { leetcodeId: 424, title: "Longest Repeating Character Replacement", difficulty: "medium", category: "Sliding Window" },
   { leetcodeId: 76, title: "Minimum Window Substring", difficulty: "hard", category: "Sliding Window" },
@@ -80,26 +85,175 @@ export const BLIND_75: ListProblem[] = [
   { leetcodeId: 371, title: "Sum of Two Integers", difficulty: "medium", category: "Bit Manipulation" },
 ];
 
-export const NEETCODE_150_IDS: number[] = [
-  217, 242, 1, 49, 347, 271, 128, 238,
-  36, 125, 167, 15, 11, 42, 121, 3,
-  424, 567, 76, 239, 20, 155, 150, 22,
-  739, 853, 84, 704, 74, 875, 153, 33,
-  981, 4, 206, 21, 143, 19, 138, 2,
-  141, 287, 146, 23, 25, 226, 104, 543,
-  110, 100, 572, 235, 102, 199, 1448, 98,
-  230, 105, 124, 297, 208, 211, 212, 703,
-  1046, 973, 621, 355, 295, 78, 39, 46,
-  90, 40, 79, 131, 51, 17, 200, 695,
-  130, 994, 286, 210, 684, 127, 332, 1584,
-  743, 787, 778, 70, 746, 198, 213, 5,
-  647, 91, 322, 152, 139, 300, 416, 62,
-  1143, 309, 518, 494, 97, 72, 329, 312,
-  53, 55, 45, 846, 678, 1899, 56, 57,
-  435, 252, 253, 1851, 48, 54, 73, 202,
-  66, 50, 43, 2013, 136, 191, 338, 190,
-  268, 371, 7, 8,
+/** The NeetCode 150 roadmap, in roadmap order. */
+export const NEETCODE_150: ListProblem[] = [
+  { leetcodeId: 217, title: "Contains Duplicate", difficulty: "easy", category: "Arrays & Hashing", neetcodeSlug: "duplicate-integer" },
+  { leetcodeId: 242, title: "Valid Anagram", difficulty: "easy", category: "Arrays & Hashing", neetcodeSlug: "is-anagram" },
+  { leetcodeId: 1, title: "Two Sum", difficulty: "easy", category: "Arrays & Hashing", neetcodeSlug: "two-integer-sum" },
+  { leetcodeId: 49, title: "Group Anagrams", difficulty: "medium", category: "Arrays & Hashing", neetcodeSlug: "anagram-groups" },
+  { leetcodeId: 347, title: "Top K Frequent Elements", difficulty: "medium", category: "Arrays & Hashing", neetcodeSlug: "top-k-elements-in-list" },
+  { leetcodeId: 271, title: "Encode and Decode Strings", difficulty: "medium", category: "Arrays & Hashing", neetcodeSlug: "string-encode-and-decode" },
+  { leetcodeId: 238, title: "Product of Array Except Self", difficulty: "medium", category: "Arrays & Hashing", neetcodeSlug: "products-of-array-discluding-self" },
+  { leetcodeId: 36, title: "Valid Sudoku", difficulty: "medium", category: "Arrays & Hashing", neetcodeSlug: "valid-sudoku" },
+  { leetcodeId: 128, title: "Longest Consecutive Sequence", difficulty: "medium", category: "Arrays & Hashing", neetcodeSlug: "longest-consecutive-sequence" },
+  { leetcodeId: 125, title: "Valid Palindrome", difficulty: "easy", category: "Two Pointers", neetcodeSlug: "is-palindrome" },
+  { leetcodeId: 167, title: "Two Sum II - Input Array Is Sorted", difficulty: "medium", category: "Two Pointers", neetcodeSlug: "two-integer-sum-ii" },
+  { leetcodeId: 15, title: "3Sum", difficulty: "medium", category: "Two Pointers", neetcodeSlug: "three-integer-sum" },
+  { leetcodeId: 11, title: "Container With Most Water", difficulty: "medium", category: "Two Pointers", neetcodeSlug: "max-water-container" },
+  { leetcodeId: 42, title: "Trapping Rain Water", difficulty: "hard", category: "Two Pointers", neetcodeSlug: "trapping-rain-water" },
+  { leetcodeId: 121, title: "Best Time to Buy and Sell Stock", difficulty: "easy", category: "Sliding Window", neetcodeSlug: "buy-and-sell-crypto" },
+  { leetcodeId: 3, title: "Longest Substring Without Repeating Characters", difficulty: "medium", category: "Sliding Window", neetcodeSlug: "longest-substring-without-duplicates" },
+  { leetcodeId: 424, title: "Longest Repeating Character Replacement", difficulty: "medium", category: "Sliding Window", neetcodeSlug: "longest-repeating-substring-with-replacement" },
+  { leetcodeId: 567, title: "Permutation in String", difficulty: "medium", category: "Sliding Window", neetcodeSlug: "permutation-string" },
+  { leetcodeId: 76, title: "Minimum Window Substring", difficulty: "hard", category: "Sliding Window", neetcodeSlug: "minimum-window-with-characters" },
+  { leetcodeId: 239, title: "Sliding Window Maximum", difficulty: "hard", category: "Sliding Window", neetcodeSlug: "sliding-window-maximum" },
+  { leetcodeId: 20, title: "Valid Parentheses", difficulty: "easy", category: "Stack", neetcodeSlug: "validate-parentheses" },
+  { leetcodeId: 155, title: "Min Stack", difficulty: "medium", category: "Stack", neetcodeSlug: "minimum-stack" },
+  { leetcodeId: 150, title: "Evaluate Reverse Polish Notation", difficulty: "medium", category: "Stack", neetcodeSlug: "evaluate-reverse-polish-notation" },
+  { leetcodeId: 22, title: "Generate Parentheses", difficulty: "medium", category: "Stack", neetcodeSlug: "generate-parentheses" },
+  { leetcodeId: 739, title: "Daily Temperatures", difficulty: "medium", category: "Stack", neetcodeSlug: "daily-temperatures" },
+  { leetcodeId: 853, title: "Car Fleet", difficulty: "medium", category: "Stack", neetcodeSlug: "car-fleet" },
+  { leetcodeId: 84, title: "Largest Rectangle in Histogram", difficulty: "hard", category: "Stack", neetcodeSlug: "largest-rectangle-in-histogram" },
+  { leetcodeId: 704, title: "Binary Search", difficulty: "easy", category: "Binary Search", neetcodeSlug: "binary-search" },
+  { leetcodeId: 74, title: "Search a 2D Matrix", difficulty: "medium", category: "Binary Search", neetcodeSlug: "search-2d-matrix" },
+  { leetcodeId: 875, title: "Koko Eating Bananas", difficulty: "medium", category: "Binary Search", neetcodeSlug: "eating-bananas" },
+  { leetcodeId: 153, title: "Find Minimum in Rotated Sorted Array", difficulty: "medium", category: "Binary Search", neetcodeSlug: "find-minimum-in-rotated-sorted-array" },
+  { leetcodeId: 33, title: "Search in Rotated Sorted Array", difficulty: "medium", category: "Binary Search", neetcodeSlug: "find-target-in-rotated-sorted-array" },
+  { leetcodeId: 981, title: "Time Based Key-Value Store", difficulty: "medium", category: "Binary Search", neetcodeSlug: "time-based-key-value-store" },
+  { leetcodeId: 4, title: "Median of Two Sorted Arrays", difficulty: "hard", category: "Binary Search", neetcodeSlug: "median-of-two-sorted-arrays" },
+  { leetcodeId: 206, title: "Reverse Linked List", difficulty: "easy", category: "Linked List", neetcodeSlug: "reverse-a-linked-list" },
+  { leetcodeId: 21, title: "Merge Two Sorted Lists", difficulty: "easy", category: "Linked List", neetcodeSlug: "merge-two-sorted-linked-lists" },
+  { leetcodeId: 143, title: "Reorder List", difficulty: "medium", category: "Linked List", neetcodeSlug: "reorder-linked-list" },
+  { leetcodeId: 19, title: "Remove Nth Node From End of List", difficulty: "medium", category: "Linked List", neetcodeSlug: "remove-node-from-end-of-linked-list" },
+  { leetcodeId: 138, title: "Copy List with Random Pointer", difficulty: "medium", category: "Linked List", neetcodeSlug: "copy-linked-list-with-random-pointer" },
+  { leetcodeId: 2, title: "Add Two Numbers", difficulty: "medium", category: "Linked List", neetcodeSlug: "add-two-numbers" },
+  { leetcodeId: 141, title: "Linked List Cycle", difficulty: "easy", category: "Linked List", neetcodeSlug: "linked-list-cycle-detection" },
+  { leetcodeId: 287, title: "Find the Duplicate Number", difficulty: "medium", category: "Linked List", neetcodeSlug: "find-duplicate-integer" },
+  { leetcodeId: 146, title: "LRU Cache", difficulty: "medium", category: "Linked List", neetcodeSlug: "lru-cache" },
+  { leetcodeId: 23, title: "Merge k Sorted Lists", difficulty: "hard", category: "Linked List", neetcodeSlug: "merge-k-sorted-linked-lists" },
+  { leetcodeId: 25, title: "Reverse Nodes in k-Group", difficulty: "hard", category: "Linked List", neetcodeSlug: "reverse-nodes-in-k-group" },
+  { leetcodeId: 226, title: "Invert Binary Tree", difficulty: "easy", category: "Trees", neetcodeSlug: "invert-a-binary-tree" },
+  { leetcodeId: 104, title: "Maximum Depth of Binary Tree", difficulty: "easy", category: "Trees", neetcodeSlug: "depth-of-binary-tree" },
+  { leetcodeId: 543, title: "Diameter of Binary Tree", difficulty: "easy", category: "Trees", neetcodeSlug: "binary-tree-diameter" },
+  { leetcodeId: 110, title: "Balanced Binary Tree", difficulty: "easy", category: "Trees", neetcodeSlug: "balanced-binary-tree" },
+  { leetcodeId: 100, title: "Same Tree", difficulty: "easy", category: "Trees", neetcodeSlug: "same-binary-tree" },
+  { leetcodeId: 572, title: "Subtree of Another Tree", difficulty: "easy", category: "Trees", neetcodeSlug: "subtree-of-a-binary-tree" },
+  { leetcodeId: 235, title: "Lowest Common Ancestor of a Binary Search Tree", difficulty: "medium", category: "Trees", neetcodeSlug: "lowest-common-ancestor-in-binary-search-tree" },
+  { leetcodeId: 102, title: "Binary Tree Level Order Traversal", difficulty: "medium", category: "Trees", neetcodeSlug: "level-order-traversal-of-binary-tree" },
+  { leetcodeId: 199, title: "Binary Tree Right Side View", difficulty: "medium", category: "Trees", neetcodeSlug: "binary-tree-right-side-view" },
+  { leetcodeId: 1448, title: "Count Good Nodes in Binary Tree", difficulty: "medium", category: "Trees", neetcodeSlug: "count-good-nodes-in-binary-tree" },
+  { leetcodeId: 98, title: "Validate Binary Search Tree", difficulty: "medium", category: "Trees", neetcodeSlug: "valid-binary-search-tree" },
+  { leetcodeId: 230, title: "Kth Smallest Element in a BST", difficulty: "medium", category: "Trees", neetcodeSlug: "kth-smallest-integer-in-bst" },
+  { leetcodeId: 105, title: "Construct Binary Tree from Preorder and Inorder Traversal", difficulty: "medium", category: "Trees", neetcodeSlug: "binary-tree-from-preorder-and-inorder-traversal" },
+  { leetcodeId: 124, title: "Binary Tree Maximum Path Sum", difficulty: "hard", category: "Trees", neetcodeSlug: "binary-tree-maximum-path-sum" },
+  { leetcodeId: 297, title: "Serialize and Deserialize Binary Tree", difficulty: "hard", category: "Trees", neetcodeSlug: "serialize-and-deserialize-binary-tree" },
+  { leetcodeId: 208, title: "Implement Trie (Prefix Tree)", difficulty: "medium", category: "Tries", neetcodeSlug: "implement-prefix-tree" },
+  { leetcodeId: 211, title: "Design Add and Search Words Data Structure", difficulty: "medium", category: "Tries", neetcodeSlug: "design-word-search-data-structure" },
+  { leetcodeId: 212, title: "Word Search II", difficulty: "hard", category: "Tries", neetcodeSlug: "search-for-word-ii" },
+  { leetcodeId: 703, title: "Kth Largest Element in a Stream", difficulty: "easy", category: "Heap / Priority Queue", neetcodeSlug: "kth-largest-integer-in-a-stream" },
+  { leetcodeId: 1046, title: "Last Stone Weight", difficulty: "easy", category: "Heap / Priority Queue", neetcodeSlug: "last-stone-weight" },
+  { leetcodeId: 973, title: "K Closest Points to Origin", difficulty: "medium", category: "Heap / Priority Queue", neetcodeSlug: "k-closest-points-to-origin" },
+  { leetcodeId: 215, title: "Kth Largest Element in an Array", difficulty: "medium", category: "Heap / Priority Queue", neetcodeSlug: "kth-largest-element-in-an-array" },
+  { leetcodeId: 621, title: "Task Scheduler", difficulty: "medium", category: "Heap / Priority Queue", neetcodeSlug: "task-scheduling" },
+  { leetcodeId: 355, title: "Design Twitter", difficulty: "medium", category: "Heap / Priority Queue", neetcodeSlug: "design-twitter-feed" },
+  { leetcodeId: 295, title: "Find Median from Data Stream", difficulty: "hard", category: "Heap / Priority Queue", neetcodeSlug: "find-median-in-a-data-stream" },
+  { leetcodeId: 78, title: "Subsets", difficulty: "medium", category: "Backtracking", neetcodeSlug: "subsets" },
+  { leetcodeId: 39, title: "Combination Sum", difficulty: "medium", category: "Backtracking", neetcodeSlug: "combination-target-sum" },
+  { leetcodeId: 40, title: "Combination Sum II", difficulty: "medium", category: "Backtracking", neetcodeSlug: "combination-target-sum-ii" },
+  { leetcodeId: 46, title: "Permutations", difficulty: "medium", category: "Backtracking", neetcodeSlug: "permutations" },
+  { leetcodeId: 90, title: "Subsets II", difficulty: "medium", category: "Backtracking", neetcodeSlug: "subsets-ii" },
+  { leetcodeId: 79, title: "Word Search", difficulty: "medium", category: "Backtracking", neetcodeSlug: "search-for-word" },
+  { leetcodeId: 131, title: "Palindrome Partitioning", difficulty: "medium", category: "Backtracking", neetcodeSlug: "palindrome-partitioning" },
+  { leetcodeId: 17, title: "Letter Combinations of a Phone Number", difficulty: "medium", category: "Backtracking", neetcodeSlug: "combinations-of-a-phone-number" },
+  { leetcodeId: 51, title: "N-Queens", difficulty: "hard", category: "Backtracking", neetcodeSlug: "n-queens" },
+  { leetcodeId: 200, title: "Number of Islands", difficulty: "medium", category: "Graphs", neetcodeSlug: "count-number-of-islands" },
+  { leetcodeId: 695, title: "Max Area of Island", difficulty: "medium", category: "Graphs", neetcodeSlug: "max-area-of-island" },
+  { leetcodeId: 133, title: "Clone Graph", difficulty: "medium", category: "Graphs", neetcodeSlug: "clone-graph" },
+  { leetcodeId: 286, title: "Walls and Gates", difficulty: "medium", category: "Graphs", neetcodeSlug: "islands-and-treasure" },
+  { leetcodeId: 994, title: "Rotting Oranges", difficulty: "medium", category: "Graphs", neetcodeSlug: "rotting-fruit" },
+  { leetcodeId: 417, title: "Pacific Atlantic Water Flow", difficulty: "medium", category: "Graphs", neetcodeSlug: "pacific-atlantic-water-flow" },
+  { leetcodeId: 130, title: "Surrounded Regions", difficulty: "medium", category: "Graphs", neetcodeSlug: "surrounded-regions" },
+  { leetcodeId: 207, title: "Course Schedule", difficulty: "medium", category: "Graphs", neetcodeSlug: "course-schedule" },
+  { leetcodeId: 210, title: "Course Schedule II", difficulty: "medium", category: "Graphs", neetcodeSlug: "course-schedule-ii" },
+  { leetcodeId: 261, title: "Graph Valid Tree", difficulty: "medium", category: "Graphs", neetcodeSlug: "valid-tree" },
+  { leetcodeId: 323, title: "Number of Connected Components in an Undirected Graph", difficulty: "medium", category: "Graphs", neetcodeSlug: "count-connected-components" },
+  { leetcodeId: 684, title: "Redundant Connection", difficulty: "medium", category: "Graphs", neetcodeSlug: "redundant-connection" },
+  { leetcodeId: 127, title: "Word Ladder", difficulty: "hard", category: "Graphs", neetcodeSlug: "word-ladder" },
+  { leetcodeId: 332, title: "Reconstruct Itinerary", difficulty: "hard", category: "Advanced Graphs", neetcodeSlug: "reconstruct-flight-path" },
+  { leetcodeId: 1584, title: "Min Cost to Connect All Points", difficulty: "medium", category: "Advanced Graphs", neetcodeSlug: "min-cost-to-connect-points" },
+  { leetcodeId: 743, title: "Network Delay Time", difficulty: "medium", category: "Advanced Graphs", neetcodeSlug: "network-delay-time" },
+  { leetcodeId: 778, title: "Swim in Rising Water", difficulty: "hard", category: "Advanced Graphs", neetcodeSlug: "swim-in-rising-water" },
+  { leetcodeId: 269, title: "Alien Dictionary", difficulty: "hard", category: "Advanced Graphs", neetcodeSlug: "foreign-dictionary" },
+  { leetcodeId: 787, title: "Cheapest Flights Within K Stops", difficulty: "medium", category: "Advanced Graphs", neetcodeSlug: "cheapest-flight-path" },
+  { leetcodeId: 70, title: "Climbing Stairs", difficulty: "easy", category: "1-D Dynamic Programming", neetcodeSlug: "climbing-stairs" },
+  { leetcodeId: 746, title: "Min Cost Climbing Stairs", difficulty: "easy", category: "1-D Dynamic Programming", neetcodeSlug: "min-cost-climbing-stairs" },
+  { leetcodeId: 198, title: "House Robber", difficulty: "medium", category: "1-D Dynamic Programming", neetcodeSlug: "house-robber" },
+  { leetcodeId: 213, title: "House Robber II", difficulty: "medium", category: "1-D Dynamic Programming", neetcodeSlug: "house-robber-ii" },
+  { leetcodeId: 5, title: "Longest Palindromic Substring", difficulty: "medium", category: "1-D Dynamic Programming", neetcodeSlug: "longest-palindromic-substring" },
+  { leetcodeId: 647, title: "Palindromic Substrings", difficulty: "medium", category: "1-D Dynamic Programming", neetcodeSlug: "palindromic-substrings" },
+  { leetcodeId: 91, title: "Decode Ways", difficulty: "medium", category: "1-D Dynamic Programming", neetcodeSlug: "decode-ways" },
+  { leetcodeId: 322, title: "Coin Change", difficulty: "medium", category: "1-D Dynamic Programming", neetcodeSlug: "coin-change" },
+  { leetcodeId: 152, title: "Maximum Product Subarray", difficulty: "medium", category: "1-D Dynamic Programming", neetcodeSlug: "maximum-product-subarray" },
+  { leetcodeId: 139, title: "Word Break", difficulty: "medium", category: "1-D Dynamic Programming", neetcodeSlug: "word-break" },
+  { leetcodeId: 300, title: "Longest Increasing Subsequence", difficulty: "medium", category: "1-D Dynamic Programming", neetcodeSlug: "longest-increasing-subsequence" },
+  { leetcodeId: 416, title: "Partition Equal Subset Sum", difficulty: "medium", category: "1-D Dynamic Programming", neetcodeSlug: "partition-equal-subset-sum" },
+  { leetcodeId: 62, title: "Unique Paths", difficulty: "medium", category: "2-D Dynamic Programming", neetcodeSlug: "count-paths" },
+  { leetcodeId: 1143, title: "Longest Common Subsequence", difficulty: "medium", category: "2-D Dynamic Programming", neetcodeSlug: "longest-common-subsequence" },
+  { leetcodeId: 309, title: "Best Time to Buy and Sell Stock with Cooldown", difficulty: "medium", category: "2-D Dynamic Programming", neetcodeSlug: "buy-and-sell-crypto-with-cooldown" },
+  { leetcodeId: 518, title: "Coin Change II", difficulty: "medium", category: "2-D Dynamic Programming", neetcodeSlug: "coin-change-ii" },
+  { leetcodeId: 494, title: "Target Sum", difficulty: "medium", category: "2-D Dynamic Programming", neetcodeSlug: "target-sum" },
+  { leetcodeId: 97, title: "Interleaving String", difficulty: "medium", category: "2-D Dynamic Programming", neetcodeSlug: "interleaving-string" },
+  { leetcodeId: 329, title: "Longest Increasing Path in a Matrix", difficulty: "hard", category: "2-D Dynamic Programming", neetcodeSlug: "longest-increasing-path-in-matrix" },
+  { leetcodeId: 115, title: "Distinct Subsequences", difficulty: "hard", category: "2-D Dynamic Programming", neetcodeSlug: "count-subsequences" },
+  { leetcodeId: 72, title: "Edit Distance", difficulty: "medium", category: "2-D Dynamic Programming", neetcodeSlug: "edit-distance" },
+  { leetcodeId: 312, title: "Burst Balloons", difficulty: "hard", category: "2-D Dynamic Programming", neetcodeSlug: "burst-balloons" },
+  { leetcodeId: 10, title: "Regular Expression Matching", difficulty: "hard", category: "2-D Dynamic Programming", neetcodeSlug: "regular-expression-matching" },
+  { leetcodeId: 53, title: "Maximum Subarray", difficulty: "medium", category: "Greedy", neetcodeSlug: "maximum-subarray" },
+  { leetcodeId: 55, title: "Jump Game", difficulty: "medium", category: "Greedy", neetcodeSlug: "jump-game" },
+  { leetcodeId: 45, title: "Jump Game II", difficulty: "medium", category: "Greedy", neetcodeSlug: "jump-game-ii" },
+  { leetcodeId: 134, title: "Gas Station", difficulty: "medium", category: "Greedy", neetcodeSlug: "gas-station" },
+  { leetcodeId: 846, title: "Hand of Straights", difficulty: "medium", category: "Greedy", neetcodeSlug: "hand-of-straights" },
+  { leetcodeId: 1899, title: "Merge Triplets to Form Target Triplet", difficulty: "medium", category: "Greedy", neetcodeSlug: "merge-triplets-to-form-target" },
+  { leetcodeId: 763, title: "Partition Labels", difficulty: "medium", category: "Greedy", neetcodeSlug: "partition-labels" },
+  { leetcodeId: 678, title: "Valid Parenthesis String", difficulty: "medium", category: "Greedy", neetcodeSlug: "valid-parenthesis-string" },
+  { leetcodeId: 57, title: "Insert Interval", difficulty: "medium", category: "Intervals", neetcodeSlug: "insert-new-interval" },
+  { leetcodeId: 56, title: "Merge Intervals", difficulty: "medium", category: "Intervals", neetcodeSlug: "merge-intervals" },
+  { leetcodeId: 435, title: "Non-overlapping Intervals", difficulty: "medium", category: "Intervals", neetcodeSlug: "non-overlapping-intervals" },
+  { leetcodeId: 252, title: "Meeting Rooms", difficulty: "easy", category: "Intervals", neetcodeSlug: "meeting-schedule" },
+  { leetcodeId: 253, title: "Meeting Rooms II", difficulty: "medium", category: "Intervals", neetcodeSlug: "meeting-schedule-ii" },
+  { leetcodeId: 1851, title: "Minimum Interval to Include Each Query", difficulty: "hard", category: "Intervals", neetcodeSlug: "minimum-interval-including-query" },
+  { leetcodeId: 48, title: "Rotate Image", difficulty: "medium", category: "Math & Geometry", neetcodeSlug: "rotate-matrix" },
+  { leetcodeId: 54, title: "Spiral Matrix", difficulty: "medium", category: "Math & Geometry", neetcodeSlug: "spiral-matrix" },
+  { leetcodeId: 73, title: "Set Matrix Zeroes", difficulty: "medium", category: "Math & Geometry", neetcodeSlug: "set-zeroes-in-matrix" },
+  { leetcodeId: 202, title: "Happy Number", difficulty: "easy", category: "Math & Geometry", neetcodeSlug: "non-cyclical-number" },
+  { leetcodeId: 66, title: "Plus One", difficulty: "easy", category: "Math & Geometry", neetcodeSlug: "plus-one" },
+  { leetcodeId: 50, title: "Pow(x, n)", difficulty: "medium", category: "Math & Geometry", neetcodeSlug: "pow-x-n" },
+  { leetcodeId: 43, title: "Multiply Strings", difficulty: "medium", category: "Math & Geometry", neetcodeSlug: "multiply-strings" },
+  { leetcodeId: 2013, title: "Detect Squares", difficulty: "medium", category: "Math & Geometry", neetcodeSlug: "count-squares" },
+  { leetcodeId: 136, title: "Single Number", difficulty: "easy", category: "Bit Manipulation", neetcodeSlug: "single-number" },
+  { leetcodeId: 191, title: "Number of 1 Bits", difficulty: "easy", category: "Bit Manipulation", neetcodeSlug: "number-of-one-bits" },
+  { leetcodeId: 338, title: "Counting Bits", difficulty: "easy", category: "Bit Manipulation", neetcodeSlug: "counting-bits" },
+  { leetcodeId: 190, title: "Reverse Bits", difficulty: "easy", category: "Bit Manipulation", neetcodeSlug: "reverse-bits" },
+  { leetcodeId: 268, title: "Missing Number", difficulty: "easy", category: "Bit Manipulation", neetcodeSlug: "missing-number" },
+  { leetcodeId: 371, title: "Sum of Two Integers", difficulty: "medium", category: "Bit Manipulation", neetcodeSlug: "sum-of-two-integers" },
+  { leetcodeId: 7, title: "Reverse Integer", difficulty: "medium", category: "Bit Manipulation", neetcodeSlug: "reverse-integer" },
 ];
+
+export const NEETCODE_150_IDS: number[] = NEETCODE_150.map((p) => p.leetcodeId);
+
+const LEETCODE_ID_BY_NEETCODE_SLUG = new Map(
+  NEETCODE_150.filter((p) => p.neetcodeSlug).map((p) => [p.neetcodeSlug!, p.leetcodeId]),
+);
+
+/**
+ * The LeetCode problem number for a neetcode.io slug, when it is a NeetCode
+ * 150 problem. NeetCode pages don't show the number, and some retitle the
+ * problem ("Kth Largest Integer in a Stream" for LeetCode 703), so the slug
+ * is the only reliable link back to LeetCode.
+ */
+export function leetcodeIdForNeetcodeSlug(slug: string): number | undefined {
+  return LEETCODE_ID_BY_NEETCODE_SLUG.get(slug);
+}
 
 export const GRIND_75: ListProblem[] = [
   { leetcodeId: 1, title: "Two Sum", difficulty: "easy", category: "Array" },
@@ -181,6 +335,24 @@ export const GRIND_75: ListProblem[] = [
 
 export const ALL_LISTS = {
   blind75: { name: "Blind 75", problems: BLIND_75, total: 75 },
-  neetcode150: { name: "NeetCode 150", problems: [], total: 150, ids: NEETCODE_150_IDS },
+  neetcode150: { name: "NeetCode 150", problems: NEETCODE_150, total: 150 },
   grind75: { name: "Grind 75", problems: GRIND_75, total: 75 },
 } as const;
+
+/** Link for a problem in a list: NeetCode's page when we know its slug, LeetCode's otherwise. */
+export function listProblemUrl(problem: Pick<ListProblem, "title" | "neetcodeSlug">, preferNeetCode: boolean): string {
+  if (preferNeetCode && problem.neetcodeSlug) {
+    return `https://neetcode.io/problems/${encodeURIComponent(problem.neetcodeSlug)}`;
+  }
+  return `https://leetcode.com/problems/${leetcodeSlug(problem.title)}/`;
+}
+
+/** LeetCode's slug for a problem title. Same rule as prisma/seed.ts. */
+export function leetcodeSlug(title: string): string {
+  return title
+    .toLowerCase()
+    .replace(/[^a-z0-9\s-]/g, "")
+    .replace(/\s+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "");
+}

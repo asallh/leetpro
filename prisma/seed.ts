@@ -1,7 +1,7 @@
 import "dotenv/config";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { BLIND_75, GRIND_75, NEETCODE_150_IDS } from "../src/lib/data/problem-lists";
+import { BLIND_75, GRIND_75, NEETCODE_150 } from "../src/lib/data/problem-lists";
 
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL! });
 const prisma = new PrismaClient({ adapter });
@@ -25,6 +25,7 @@ async function main() {
       difficulty: "easy" | "medium" | "hard";
       category: string;
       lists: string[];
+      neetcodeSlug?: string;
     }
   >();
 
@@ -51,20 +52,18 @@ async function main() {
     }
   }
 
-  const neetcode150Set = new Set(NEETCODE_150_IDS);
-  for (const [id, data] of allProblems) {
-    if (neetcode150Set.has(id) && !data.lists.includes("neetcode150")) {
-      data.lists.push("neetcode150");
-    }
-  }
-
-  for (const id of NEETCODE_150_IDS) {
-    if (!allProblems.has(id)) {
-      allProblems.set(id, {
-        title: `LeetCode ${id}`,
-        difficulty: "medium",
-        category: "Unknown",
+  for (const p of NEETCODE_150) {
+    const existing = allProblems.get(p.leetcodeId);
+    if (existing) {
+      if (!existing.lists.includes("neetcode150")) existing.lists.push("neetcode150");
+      existing.neetcodeSlug = p.neetcodeSlug;
+    } else {
+      allProblems.set(p.leetcodeId, {
+        title: p.title,
+        difficulty: p.difficulty,
+        category: p.category,
         lists: ["neetcode150"],
+        neetcodeSlug: p.neetcodeSlug,
       });
     }
   }
@@ -79,6 +78,7 @@ async function main() {
         where: { slug },
         create: {
           leetcodeId,
+          neetcodeId: data.neetcodeSlug,
           title: data.title,
           slug,
           difficulty: data.difficulty,
@@ -90,6 +90,7 @@ async function main() {
         update: {
           lists: data.lists,
           topics: [data.category],
+          ...(data.neetcodeSlug ? { neetcodeId: data.neetcodeSlug } : {}),
         },
       });
       created++;
