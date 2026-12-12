@@ -192,6 +192,27 @@ export function SignOutOthersButton({ disabled }: { disabled: boolean }) {
   );
 }
 
+export function ManageSubscriptionButton() {
+  const [loading, setLoading] = useState(false);
+
+  async function openPortal() {
+    setLoading(true);
+    try {
+      const res = await fetch("/api/stripe/portal", { method: "POST" });
+      const data = await res.json();
+      if (data.url) window.location.href = data.url;
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <Button variant="outline" size="lg" onClick={openPortal} disabled={loading}>
+      {loading ? "Opening…" : "Manage subscription"}
+    </Button>
+  );
+}
+
 const CONFIRM_PHRASE = "delete all my data";
 
 type DeleteStep = "warn" | "confirm";
