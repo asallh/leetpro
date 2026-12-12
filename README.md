@@ -257,17 +257,26 @@ Every endpoint except `/api/auth/*` requires an authenticated session.
 
 | Method | Endpoint | Description |
 | :----- | :------- | :---------- |
-| `GET` | `/api/problems` | List problems with the user's progress |
-| `GET` | `/api/problems/stats?slug=` | Attempt history and stats for one problem |
+| `GET` | `/api/problems` | List problems with the user's progress. Optional filters: `status` (`new_problem`, `learning`, `review`, `mastered`), `difficulty` (`easy`, `medium`, `hard`), `topic`, `list` |
+| `GET` | `/api/problems/stats?slug=` | Attempt history and stats for one problem. Optional `platform` and `title` help match a NeetCode page to its LeetCode problem |
 | `POST` | `/api/problems/detect` | Find or create a problem from its slug and platform; used by the extension |
-| `GET` | `/api/attempts` | List the user's attempts |
+| `GET` | `/api/attempts` | List the user's attempts, newest first. `limit` from 1 to 100, default 20 |
 | `POST` | `/api/attempts` | Log an attempt and reschedule the problem |
-| `PATCH` | `/api/attempts/:id` | Edit an attempt and recompute its schedule |
+| `PATCH` | `/api/attempts/:id` | Edit an attempt and recompute its schedule; `null` clears a field |
+| `DELETE` | `/api/attempts/:id` | Remove an attempt logged by mistake and replay the schedule without it |
 | `GET` | `/api/review` | Problems due for review |
 | `GET` | `/api/stats` | Dashboard metrics |
+| `GET` | `/api/study-lists` | The user's custom study lists and their preferred list |
+| `POST` | `/api/study-lists` | Create a custom study list (up to 20 per user) |
+| `PATCH` | `/api/study-lists/:id` | Rename a study list or change its problems |
+| `DELETE` | `/api/study-lists/:id` | Delete a study list |
+| `PUT` | `/api/study-lists/:id/preferred` | Make a list the preferred one |
+| `DELETE` | `/api/study-lists/:id/preferred` | Clear the preferred list |
+| `POST` | `/api/study-lists/suggestions` | Suggest problems to add to a list (up to 500 ids in) |
+| `GET` | `/api/extension/download` | Zip of the pre-release extension. Only when `ENV` is `dev` or `test`; 404 otherwise |
 | `*` | `/api/auth/*` | Better Auth handlers |
 
-Request bodies are validated with Zod schemas in [`src/lib/validations.ts`](src/lib/validations.ts).
+Request bodies are validated with Zod schemas in [`src/lib/validations.ts`](src/lib/validations.ts). A malformed body or an unknown filter value gets a `400`. Reads and writes are rate limited per user (120 reads and 30 writes a minute); over the limit returns `429` with `Retry-After`.
 
 ## Data model
 

@@ -8,7 +8,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { format, formatDistanceToNowStrict } from "date-fns";
-import { Download, ExternalLink } from "lucide-react";
+import { Bug, Download, ExternalLink } from "lucide-react";
 import { Suspense } from "react";
 import Loading from "../loading";
 import {
@@ -181,6 +181,19 @@ async function SettingsContent() {
           </Section>
         )}
       </div>
+
+      <p className="text-sm text-muted-foreground">
+        Something not working?{" "}
+        <a
+          href="https://github.com/asallh/leetpro/issues/new?labels=bug&template=bug_report.md&title=%5BBug%5D+"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1 underline underline-offset-4 hover:text-foreground"
+        >
+          <Bug className="h-3.5 w-3.5" />
+          Report a bug
+        </a>
+      </p>
 
       <section
         aria-labelledby="delete-account"

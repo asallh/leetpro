@@ -157,6 +157,7 @@ async function TodayContent() {
       action: "Review" as const,
       title: r.problem.title,
       url: r.problem.url,
+      platform: r.problem.platform,
       difficulty: r.problem.difficulty,
       recall: r.recall as number | null,
       note: r.problem.topics[0] ?? "",
@@ -166,9 +167,10 @@ async function TodayContent() {
       action: "Start" as const,
       title: n.problem.title,
       url: n.problem.url,
+      platform: n.problem.platform,
       difficulty: n.problem.difficulty,
       recall: null,
-      note: `${n.topic}. ${n.reason}`,
+      note: `${n.topic} · ${n.reason}`,
     })),
   ];
 
@@ -237,7 +239,7 @@ async function TodayContent() {
                       )}
                     >
                       {t.action}
-                      <span className="sr-only"> {t.title} on LeetCode</span>
+                      <span className="sr-only"> {t.title} on {t.platform === "neetcode" ? "NeetCode" : "LeetCode"}</span>
                     </a>
                   </li>
                 ))}
@@ -260,7 +262,7 @@ async function TodayContent() {
               </Link>
             </div>
             {recentAttempts.length === 0 ? (
-              <p className="mt-2 text-muted-foreground">Solve a problem on LeetCode and the extension logs it here.</p>
+              <p className="mt-2 text-muted-foreground">Solve a problem on LeetCode or NeetCode and the extension logs it here.</p>
             ) : (
               <table className="mt-4 w-full text-left text-sm">
                 <thead className="text-xs text-muted-foreground">

@@ -3,6 +3,7 @@ import { trackFirstProblem } from "@/lib/analytics";
 import { prisma } from "@/lib/db";
 import { lockUserProblem } from "@/lib/problem-lock";
 import { limitUser } from "@/lib/rate-limit";
+import { clampLimit, readJson } from "@/lib/request";
 import { calculateNextReview } from "@/lib/spaced-repetition";
 import { logAttemptSchema } from "@/lib/validations";
 import { headers } from "next/headers";
@@ -16,7 +17,7 @@ export async function POST(request: Request) {
   const limited = await limitUser(session.user.id, "apiWrite");
   if (limited) return limited;
 
-  const body = await request.json();
+  const body = await readJson(request);
   const parsed = logAttemptSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
@@ -24,6 +25,13 @@ export async function POST(request: Request) {
 
   const data = parsed.data;
   const userId = session.user.id;
+
+  // A client can hold the id of a problem that has since been merged away.
+  // Answer 404 so it re-detects, rather than a foreign-key 500.
+  const problemExists = await prisma.problem.findUnique({ where: { id: data.problemId }, select: { id: true } });
+  if (!problemExists) {
+    return NextResponse.json({ error: "Problem not found. Reload the problem page and try again." }, { status: 404 });
+  }
 
   const { attempt, review } = await prisma.$transaction(async (tx) => {
     // Read the schedule under the same lock a remove takes, so the two can't
@@ -56,6 +64,7 @@ export async function POST(request: Request) {
         notes: data.notes,
         solution: data.solution,
         language: data.language,
+        platform: data.platform ?? null,
         prevInterval: existingStatus?.reviewInterval ?? 0,
         prevStatus: existingStatus?.status ?? "new_problem",
         patterns: data.patterns ?? [],
@@ -111,13 +120,13 @@ export async function GET(request: Request) {
   if (limited) return limited;
 
   const { searchParams } = new URL(request.url);
-  const limit = parseInt(searchParams.get("limit") ?? "20");
+  const limit = clampLimit(searchParams.get("limit"), 20, 100);
 
   const attempts = await prisma.attempt.findMany({
     where: { userId: session.user.id },
     include: { problem: true },
     orderBy: { date: "desc" },
-    take: Math.min(limit, 100),
+    take: limit,
   });
 
   return NextResponse.json(attempts);
