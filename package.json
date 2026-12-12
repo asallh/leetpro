@@ -13,7 +13,8 @@
     "db:migrate": "prisma migrate dev",
     "db:generate": "prisma generate",
     "db:studio": "prisma studio",
-    "test": "vitest run"
+    "test": "vitest run",
+    "stripe:listen": "bash scripts/stripe-listen.sh"
   },
   "prisma": {
     "seed": "npx tsx prisma/seed.ts"
