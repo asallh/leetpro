@@ -167,6 +167,8 @@ model Attempt {
   notes         String?
   solution      String?
   language      String?
+  // Where it was solved ("leetcode" or "neetcode"); null when logged in LeetPro.
+  platform      String?
   patterns      String[]
   // Schedule before this attempt, so edits to it can recompute the review.
   prevInterval  Int?           @map("prev_interval")

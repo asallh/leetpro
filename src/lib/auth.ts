@@ -5,6 +5,7 @@ import { APIError, createAuthMiddleware, getAuthoritativeSessionFromCtx } from "
 import { prisma } from "./db";
 import { GATE_COOKIE, gateEnabled, isValidGateToken } from "./site-gate";
 import { deleteNeedsPassword, unlinkRemovesPassword } from "./delete-guard";
+import { trackSignup } from "./analytics";
 
 function readCookie(header: string | null | undefined, name: string): string | undefined {
   if (!header) return undefined;
@@ -123,6 +124,9 @@ export const auth = betterAuth({
           if (!(await isValidGateToken(readCookie(cookieHeader, GATE_COOKIE)))) {
             throw new APIError("FORBIDDEN", { message: "Sign-up requires the site password." });
           }
+        },
+        after: async (user) => {
+          trackSignup(user.id);
         },
       },
     },

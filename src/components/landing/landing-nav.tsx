@@ -37,7 +37,7 @@ export function LandingNav() {
             Sign in
           </Link>
           <Link href="/sign-up" className={cn(buttonVariants({ variant: "outline" }), "h-9 rounded-full px-4")}>
-            Get started
+            Start free trial
           </Link>
         </div>
       </NavBody>
@@ -60,7 +60,7 @@ export function LandingNav() {
               Sign in
             </Link>
             <Link href="/sign-up" className={cn(buttonVariants(), "h-10 flex-1 rounded-full")}>
-              Get started
+              Start free trial
             </Link>
           </div>
         </MobileNavMenu>

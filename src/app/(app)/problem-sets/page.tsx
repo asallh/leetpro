@@ -1,6 +1,6 @@
 import { getRequiredSession } from "@/lib/auth-server";
 import { prisma } from "@/lib/db";
-import { BLIND_75, GRIND_75, NEETCODE_150_IDS, type ListProblem } from "@/lib/data/problem-lists";
+import { BLIND_75, GRIND_75, NEETCODE_150, listProblemUrl, type ListProblem } from "@/lib/data/problem-lists";
 import { CATALOG } from "@/lib/data/catalog";
 import { DifficultyBadge } from "@/components/difficulty-badge";
 import { PageHeader } from "@/components/page-header";
@@ -67,7 +67,14 @@ async function ListsContent() {
 
   const catalogById = new Map(CATALOG.map((p) => [p.leetcodeId, p]));
 
-  const builtInLists: { name: string; about: string; ids: number[]; problems: ListProblem[] }[] = [
+  const builtInLists: {
+    name: string;
+    about: string;
+    ids: number[];
+    problems: ListProblem[];
+    /** Link problems to neetcode.io rather than leetcode.com. */
+    neetcodeLinks?: boolean;
+  }[] = [
     {
       name: "Blind 75",
       about: "The classic short list. Good if your interview is a few weeks away.",
@@ -83,8 +90,9 @@ async function ListsContent() {
     {
       name: "NeetCode 150",
       about: "Blind 75 plus 75 more, grouped by the NeetCode roadmap.",
-      ids: NEETCODE_150_IDS,
-      problems: [],
+      ids: NEETCODE_150.map((p) => p.leetcodeId),
+      problems: NEETCODE_150,
+      neetcodeLinks: true,
     },
   ];
 
@@ -328,7 +336,7 @@ async function ListsContent() {
                               <li key={p.leetcodeId} className="flex items-center gap-3 py-1 text-[0.9375rem]">
                                 <StateDot state={st} />
                                 <a
-                                  href={`https://leetcode.com/problems/${slug(p.title)}/`}
+                                  href={listProblemUrl(p, list.neetcodeLinks ?? false)}
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   className={cn("min-w-0 flex-1 truncate hover:underline", st === "todo" && "text-muted-foreground")}

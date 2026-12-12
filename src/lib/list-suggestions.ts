@@ -49,6 +49,7 @@ export function suggestForList(
     difficulty: p.difficulty,
     url: p.url,
     leetcodeId: p.leetcodeId,
+    platform: p.platform,
     topics: p.topics,
     lists: p.lists,
     reason: `Matches your list's focus on ${p.topic}.`,

@@ -53,12 +53,12 @@ export function Landing() {
                   />
                 </h1>
                 <p className="mx-auto mt-7 max-w-[54ch] text-lg text-muted-foreground sm:text-xl">
-                  LeetPro logs every problem you solve, works out which ones are slipping, and brings each back the night
-                  before you&apos;d lose it.
+                  You solved 150 LeetCode problems but can&apos;t remember half of them. LeetPro brings back the ones
+                  that are fading.
                 </p>
                 <div className="mt-9 mb-16 flex flex-wrap items-center justify-center gap-3 md:mb-24">
                   <Link href="/sign-up" className={cn(buttonVariants({ size: "lg" }), "h-12 rounded-full px-7 text-base")}>
-                    Create your account
+                    Start free trial
                   </Link>
                   <Link
                     href="/sign-in"
@@ -140,14 +140,14 @@ export function Landing() {
         {/* Call to action under falling beams. */}
         <BackgroundBeamsWithCollision className="h-[34rem] border-t bg-[linear-gradient(to_bottom,var(--background),#1B1C20)] md:h-[38rem]">
           <div className="relative z-20 px-4 text-center">
-            <h2 className="marker mx-auto max-w-[16ch] text-[clamp(2.25rem,6vw,4.25rem)] leading-[1.04] font-bold tracking-[-0.02em]">
-              Walk into the interview remembering.
+            <h2 className="marker mx-auto max-w-[16ch] text-[clamp(2.75rem,8vw,6rem)] leading-[1.04] font-bold tracking-[-0.025em]">
+              Forget <span className="highlight">forgetting.</span>
             </h2>
             <p className="mx-auto mt-5 max-w-[44ch] text-lg text-muted-foreground">
-              Create an account, add the extension, and let your next accepted submission log itself.
+              Free for 7 days. Add the extension, and let your next accepted submission log itself.
             </p>
             <Link href="/sign-up" className={cn(buttonVariants({ size: "lg" }), "mt-9 h-12 rounded-full px-7 text-base")}>
-              Create your account
+              Start free trial
             </Link>
           </div>
         </BackgroundBeamsWithCollision>
@@ -164,7 +164,7 @@ export function Landing() {
               Sign in
             </Link>
             <Link href="/sign-up" className="hover:text-foreground">
-              Create an account
+              Start free trial
             </Link>
           </div>
         </div>
