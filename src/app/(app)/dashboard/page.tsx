@@ -24,6 +24,7 @@ import {
 } from "@/lib/dashboard-mastery";
 import { recommendNextAction } from "@/lib/recommendations";
 import { CATALOG, type CatalogProblem } from "@/lib/data/catalog";
+import { displayProblemTitle } from "@/lib/problem-identity";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { format, isToday, subDays } from "date-fns";
@@ -109,7 +110,7 @@ async function TodayContent() {
         result: true,
         confidence: true,
         timeMinutes: true,
-        problem: { select: { title: true, slug: true, difficulty: true } },
+        problem: { select: { title: true, slug: true, leetcodeId: true, difficulty: true } },
       },
     }),
     prisma.user.findUniqueOrThrow({
@@ -155,7 +156,7 @@ async function TodayContent() {
     ...rec.reviews.map((r) => ({
       key: r.userProblemId,
       action: "Review" as const,
-      title: r.problem.title,
+      title: displayProblemTitle(r.problem),
       url: r.problem.url,
       platform: r.problem.platform,
       difficulty: r.problem.difficulty,
@@ -165,7 +166,7 @@ async function TodayContent() {
     ...rec.newProblems.slice(0, rec.reviews.length > 0 ? 1 : 3).map((n) => ({
       key: n.problem.id,
       action: "Start" as const,
-      title: n.problem.title,
+      title: displayProblemTitle(n.problem),
       url: n.problem.url,
       platform: n.problem.platform,
       difficulty: n.problem.difficulty,
@@ -282,7 +283,7 @@ async function TodayContent() {
                       </td>
                       <td className="py-3 pr-4">
                         <Link href={`/problems/${a.problem.slug}`} className="font-medium hover:underline">
-                          {a.problem.title}
+                          {displayProblemTitle(a.problem)}
                         </Link>
                         <DifficultyBadge difficulty={a.problem.difficulty} className="ml-3 text-xs" />
                       </td>

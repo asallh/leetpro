@@ -41,3 +41,19 @@ export async function findExistingProblem(input: { slug: string; leetcodeId?: nu
   });
   return pickExistingProblem(rows, input.slug);
 }
+
+/**
+ * A row for the same problem under another slug and no problem number,
+ * matched by title key on any platform (issue #54). Read-only, like the
+ * lookups above.
+ */
+export async function findProblemByTitle(title: string) {
+  const key = titleKey(title.slice(0, 200));
+  if (!key) return null;
+  const rows = await prisma.$queryRaw<{ id: string }[]>`
+    SELECT id FROM problem
+    WHERE regexp_replace(lower(title), '[^a-z0-9]+', '', 'g') = ${key}
+    ORDER BY (platform = 'leetcode') DESC, leetcode_id ASC NULLS LAST
+    LIMIT 1`;
+  return rows[0] ? prisma.problem.findUnique({ where: { id: rows[0].id } }) : null;
+}
