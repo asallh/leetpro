@@ -2,6 +2,7 @@ import { getRequiredSession } from "@/lib/auth-server";
 import { prisma } from "@/lib/db";
 import { BLIND_75, GRIND_75, NEETCODE_150, listProblemUrl, type ListProblem } from "@/lib/data/problem-lists";
 import { CATALOG } from "@/lib/data/catalog";
+import { listLeetcodeId } from "@/lib/list-match";
 import { DifficultyBadge } from "@/components/difficulty-badge";
 import { PageHeader } from "@/components/page-header";
 import { SOLVED_CONFIDENCE, topicOf } from "@/lib/dashboard-insights";
@@ -54,14 +55,16 @@ async function ListsContent() {
     }),
   ]);
 
+  // A NeetCode row logged without its number still counts, by slug or title
+  // (issue #44). If two rows land on one number, the stronger state wins.
+  const rank: Record<State, number> = { todo: 0, tried: 1, fading: 2, solved: 3 };
   const stateById = new Map<number, State>();
   for (const up of userProblems) {
-    if (up.problem.leetcodeId == null) continue;
+    const id = listLeetcodeId(up.problem);
+    if (id == null) continue;
     const fading = isFading(estimateRecall(up.lastAttemptDate, up.reviewInterval, now));
-    stateById.set(
-      up.problem.leetcodeId,
-      fading ? "fading" : (up.bestConfidence ?? 0) >= SOLVED_CONFIDENCE ? "solved" : "tried"
-    );
+    const state: State = fading ? "fading" : (up.bestConfidence ?? 0) >= SOLVED_CONFIDENCE ? "solved" : "tried";
+    if (rank[state] > rank[stateById.get(id) ?? "todo"]) stateById.set(id, state);
   }
   const stateOf = (id: number): State => stateById.get(id) ?? "todo";
 

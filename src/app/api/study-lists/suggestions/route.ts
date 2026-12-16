@@ -1,5 +1,6 @@
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { listLeetcodeId } from "@/lib/list-match";
 import { suggestForList } from "@/lib/list-suggestions";
 import { limitUser } from "@/lib/rate-limit";
 import { readJson } from "@/lib/request";
@@ -30,11 +31,11 @@ export async function POST(request: Request) {
 
   const userProblems = await prisma.userProblem.findMany({
     where: { userId: session.user.id },
-    select: { problem: { select: { leetcodeId: true } } },
+    select: { problem: { select: { leetcodeId: true, slug: true, title: true } } },
   });
   const trackedIds = new Set(
     userProblems
-      .map((up) => up.problem.leetcodeId)
+      .map((up) => listLeetcodeId(up.problem))
       .filter((id): id is number => id != null)
   );
 
