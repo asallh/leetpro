@@ -1,4 +1,5 @@
 import { getRequiredSession } from "@/lib/auth-server";
+import { builtInListProblemIds, parsePreferredListId } from "@/lib/preferred-list";
 import { prisma } from "@/lib/db";
 import { DifficultyBadge } from "@/components/difficulty-badge";
 import { ListRings } from "@/components/list-rings";
@@ -119,14 +120,19 @@ async function TodayContent() {
   ]);
 
   let candidates: CatalogProblem[] | undefined;
-  if (user.preferredListId) {
+  const preferredRef = parsePreferredListId(user.preferredListId);
+  let preferredIds: number[] = [];
+  if (preferredRef?.kind === "builtin") {
+    preferredIds = builtInListProblemIds(preferredRef.key);
+  } else if (preferredRef?.kind === "custom") {
     const preferred = await prisma.studyList.findUnique({
-      where: { id: user.preferredListId },
+      where: { id: preferredRef.id },
     });
-    if (preferred && preferred.problemIds.length > 0) {
-      const idSet = new Set(preferred.problemIds);
-      candidates = CATALOG.filter((p) => idSet.has(p.leetcodeId));
-    }
+    preferredIds = preferred?.problemIds ?? [];
+  }
+  if (preferredIds.length > 0) {
+    const idSet = new Set(preferredIds);
+    candidates = CATALOG.filter((p) => idSet.has(p.leetcodeId));
   }
 
   const rec = recommendNextAction({ userProblems, attempts: attempts90, candidates, now });

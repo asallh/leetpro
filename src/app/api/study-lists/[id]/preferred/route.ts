@@ -1,5 +1,6 @@
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { parsePreferredListId } from "@/lib/preferred-list";
 import { limitUser } from "@/lib/rate-limit";
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
@@ -14,12 +15,19 @@ export async function PUT(_request: Request, ctx: Ctx) {
   const limited = await limitUser(session.user.id, "apiWrite");
   if (limited) return limited;
 
+  // `id` is a custom list's id or a built-in list's `builtin:<key>`.
   const { id } = await ctx.params;
-  const existing = await prisma.studyList.findFirst({
-    where: { id, userId: session.user.id },
-  });
-  if (!existing) {
+  const ref = parsePreferredListId(id);
+  if (!ref) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
+  if (ref.kind === "custom") {
+    const existing = await prisma.studyList.findFirst({
+      where: { id, userId: session.user.id },
+    });
+    if (!existing) {
+      return NextResponse.json({ error: "Not found" }, { status: 404 });
+    }
   }
 
   await prisma.user.update({
