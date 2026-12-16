@@ -48,7 +48,7 @@ export function UserMenu() {
         <DropdownMenuItem
           onClick={() =>
             window.open(
-              "https://github.com/asallh/leetpro/issues/new?labels=bug&template=bug_report.md&title=%5BBug%5D+",
+              "https://github.com/asallh/leetpro/issues/new?template=bug_report.yml",
               "_blank",
               "noopener,noreferrer",
             )
