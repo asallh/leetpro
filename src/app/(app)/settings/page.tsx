@@ -213,7 +213,7 @@ async function SettingsContent() {
       <p className="text-sm text-muted-foreground">
         Something not working?{" "}
         <a
-          href="https://github.com/asallh/leetpro/issues/new?labels=bug&template=bug_report.md&title=%5BBug%5D+"
+          href="https://github.com/asallh/leetpro/issues/new?template=bug_report.yml"
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex items-center gap-1 underline underline-offset-4 hover:text-foreground"
