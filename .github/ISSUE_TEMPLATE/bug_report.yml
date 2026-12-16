@@ -1,0 +1,152 @@
+name: Bug report
+description: Something in LeetPro isn't working the way it should.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for testing! A good report lets someone fix the bug **without having to ask you anything**.
+        Picture a developer who has never seen this bug: what would they need to see it happen on their own screen?
+
+        **Title tip:** say where and what, e.g. `[Bug] Review page – "Open problem" links to LeetCode instead of NeetCode`.
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where in the app?
+      description: The page or area where you saw the problem.
+      options:
+        - Dashboard
+        - Problems list
+        - Problem detail page
+        - Problem sets / NeetCode map
+        - Review
+        - Settings
+        - Sign in / Sign up
+        - Subscribe / Billing / Checkout
+        - Landing page
+        - Somewhere else (say where below)
+    validations:
+      required: true
+
+  - type: input
+    id: url
+    attributes:
+      label: Page URL
+      description: Copy it from the address bar.
+      placeholder: https://…/review
+    validations:
+      required: false
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: |
+        Numbered steps, starting from a page someone can open. Include the exact buttons you clicked, and the
+        problem names, lists or values you used (e.g. "Redundant Connection", "NeetCode 150").
+      placeholder: |
+        1. Go to Problems and log "Redundant Connection" as solved on NeetCode
+        2. Open the Dashboard
+        3. Look at the "Recently logged" card
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened?
+      description: What you actually saw. Quote any error text exactly.
+      placeholder: '"Recently logged" shows "LeetCode 684" instead of the problem name.'
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect to happen?
+      description: And why. If it worked before, or works somewhere else in the app, say so.
+      placeholder: 'It should show "Redundant Connection", the same way the Review page does.'
+    validations:
+      required: true
+
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots or screen recording
+      description: |
+        **Please add at least one.** Drag and drop or paste images or a video here.
+        Circle or arrow the problem if it isn't obvious. For anything that moves or happens over several steps, a short recording is best
+        (macOS: Cmd+Shift+5, Windows: Win+Shift+R / Snipping Tool).
+      placeholder: Drop images or a video here
+    validations:
+      required: true
+
+  - type: dropdown
+    id: frequency
+    attributes:
+      label: How often does it happen?
+      options:
+        - Every time
+        - Sometimes
+        - Only happened once
+        - Not sure
+    validations:
+      required: true
+
+  - type: dropdown
+    id: impact
+    attributes:
+      label: How bad is it?
+      options:
+        - Blocks me – I can't continue or my data is wrong/lost
+        - Annoying – there's a workaround
+        - Cosmetic – looks off, but works
+    validations:
+      required: true
+
+  - type: input
+    id: account
+    attributes:
+      label: Account used
+      description: Which test account or email, and its plan (free / trial / paid). Never paste a password.
+      placeholder: qa+free@… (free plan)
+    validations:
+      required: false
+
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and device
+      placeholder: Chrome 131 on macOS 15, desktop
+    validations:
+      required: true
+
+  - type: textarea
+    id: console
+    attributes:
+      label: Console errors (optional)
+      description: |
+        If you can: right-click the page → Inspect → Console tab, then copy any red errors here.
+      render: shell
+    validations:
+      required: false
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else?
+      description: Workarounds you found, when it started, related issues (#123), etc.
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you submit
+      options:
+        - label: I searched open issues and this isn't already reported.
+          required: true
+        - label: Someone could follow my steps and see the bug without asking me questions.
+          required: true
