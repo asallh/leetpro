@@ -1,0 +1,75 @@
+name: Feature request or improvement
+description: Suggest something new, or a change to how something works.
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Start with the **problem**, not the solution. "I can't tell which problems are due tomorrow" is more useful
+        than "add a filter", because there may be a better fix than the first one that comes to mind.
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Which part of the app?
+      options:
+        - Dashboard
+        - Problems list
+        - Problem detail page
+        - Problem sets / NeetCode map
+        - Review
+        - Settings
+        - Sign in / Sign up
+        - Subscribe / Billing / Checkout
+        - Landing page
+        - New area / across the app
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem are you running into?
+      description: What were you trying to do, and what got in the way?
+      placeholder: When I start the NeetCode 150, I can't mark the problems I already solved elsewhere, so my progress starts at 0.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would you like to happen?
+      description: Describe how it would work from the user's side. Step by step is great.
+      placeholder: |
+        1. On a problem set, I pick "Import solved"
+        2. …
+    validations:
+      required: true
+
+  - type: textarea
+    id: today
+    attributes:
+      label: How do you handle it today?
+      description: Workaround, spreadsheet, another app? This tells us how painful the gap is.
+    validations:
+      required: false
+
+  - type: textarea
+    id: visuals
+    attributes:
+      label: Screenshots, sketches or examples
+      description: A screenshot of where it would go, a rough sketch, or a link to another app that does it well.
+    validations:
+      required: false
+
+  - type: dropdown
+    id: priority
+    attributes:
+      label: How important is this to you?
+      options:
+        - Must have – I'd stop using LeetPro without it
+        - Would really help
+        - Nice to have
+    validations:
+      required: true
