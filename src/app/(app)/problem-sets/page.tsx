@@ -5,6 +5,7 @@ import { CATALOG } from "@/lib/data/catalog";
 import { DifficultyBadge } from "@/components/difficulty-badge";
 import { PageHeader } from "@/components/page-header";
 import { SOLVED_CONFIDENCE, topicOf } from "@/lib/dashboard-insights";
+import { builtInPreferredId, type BuiltInListKey } from "@/lib/preferred-list";
 import { estimateRecall, isFading } from "@/lib/recall";
 import { cn } from "@/lib/utils";
 import { Suspense } from "react";
@@ -68,6 +69,7 @@ async function ListsContent() {
   const catalogById = new Map(CATALOG.map((p) => [p.leetcodeId, p]));
 
   const builtInLists: {
+    key: BuiltInListKey;
     name: string;
     about: string;
     ids: number[];
@@ -76,18 +78,21 @@ async function ListsContent() {
     neetcodeLinks?: boolean;
   }[] = [
     {
+      key: "blind75",
       name: "Blind 75",
       about: "The classic short list. Good if your interview is a few weeks away.",
       ids: BLIND_75.map((p) => p.leetcodeId),
       problems: BLIND_75,
     },
     {
+      key: "grind75",
       name: "Grind 75",
       about: "A modern take on Blind 75 with a suggested order.",
       ids: GRIND_75.map((p) => p.leetcodeId),
       problems: GRIND_75,
     },
     {
+      key: "neetcode150",
       name: "NeetCode 150",
       about: "Blind 75 plus 75 more, grouped by the NeetCode roadmap.",
       ids: NEETCODE_150.map((p) => p.leetcodeId),
@@ -269,6 +274,8 @@ async function ListsContent() {
       )}
 
       {builtInLists.map((list) => {
+        const preferredId = builtInPreferredId(list.key);
+        const isPreferred = user.preferredListId === preferredId;
         const solved = list.ids.filter((id) => ["solved", "fading"].includes(stateOf(id))).length;
         const tried = list.ids.filter((id) => stateOf(id) === "tried").length;
         const fading = list.ids.filter((id) => stateOf(id) === "fading").length;
@@ -279,12 +286,19 @@ async function ListsContent() {
         }
 
         return (
-          <section key={list.name} aria-labelledby={slug(list.name)} className="rounded-2xl border bg-card p-5 sm:p-7">
+          <section
+            key={list.key}
+            aria-labelledby={slug(list.name)}
+            className={cn("rounded-2xl border bg-card p-5 sm:p-7", isPreferred && "ring-1 ring-primary/30")}
+          >
             <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
               <div>
-                <h2 id={slug(list.name)} className="marker text-2xl font-bold">
-                  {list.name}
-                </h2>
+                <div className="flex flex-wrap items-center gap-3">
+                  <h2 id={slug(list.name)} className="marker text-2xl font-bold">
+                    {list.name}
+                  </h2>
+                  <SetPreferredButton listId={preferredId} isPreferred={isPreferred} />
+                </div>
                 <p className="mt-1 text-muted-foreground">{list.about}</p>
               </div>
               <p className="num text-lg">
