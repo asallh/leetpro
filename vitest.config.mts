@@ -7,6 +7,8 @@ export default defineConfig({
   },
   test: {
     include: ["src/**/*.test.ts"],
+    // Live Stripe tests run separately: pnpm test:stripe.
+    exclude: ["src/**/*.stripe.test.ts", "**/node_modules/**"],
     environment: "node",
   },
 });
