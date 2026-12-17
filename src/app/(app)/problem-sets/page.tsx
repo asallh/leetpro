@@ -13,6 +13,7 @@ import { Suspense } from "react";
 import Loading from "../loading";
 import {
   CreateListButton,
+  ImportListButton,
   SetPreferredButton,
   DeleteListButton,
   EditListProblems,
@@ -71,6 +72,21 @@ async function ListsContent() {
 
   const catalogById = new Map(CATALOG.map((p) => [p.leetcodeId, p]));
 
+  // Imported LeetCode lists can hold problems outside the catalog.
+  const outsideCatalog = [...new Set(studyLists.flatMap((l) => l.problemIds))].filter(
+    (id) => !catalogById.has(id)
+  );
+  const storedById = new Map(
+    outsideCatalog.length === 0
+      ? []
+      : (
+          await prisma.problem.findMany({
+            where: { leetcodeId: { in: outsideCatalog }, platform: "leetcode" },
+            select: { leetcodeId: true, title: true, difficulty: true, topics: true, url: true },
+          })
+        ).map((p) => [p.leetcodeId as number, p])
+  );
+
   const builtInLists: {
     key: BuiltInListKey;
     name: string;
@@ -109,7 +125,12 @@ async function ListsContent() {
       <PageHeader
         title="Problem sets"
         description="Your custom study lists and the built-in lists most people prepare with."
-        action={<CreateListButton />}
+        action={
+          <div className="flex flex-wrap gap-2">
+            <ImportListButton />
+            <CreateListButton />
+          </div>
+        }
       />
 
       {/* Custom study lists */}
@@ -121,14 +142,15 @@ async function ListsContent() {
         const tried = list.problemIds.filter((id) => stateOf(id) === "tried").length;
         const fading = list.problemIds.filter((id) => stateOf(id) === "fading").length;
 
-        const topicGroups = new Map<string, { leetcodeId: number; title: string; difficulty: "easy" | "medium" | "hard" }[]>();
+        const topicGroups = new Map<string, { leetcodeId: number; title: string; difficulty: "easy" | "medium" | "hard"; url: string }[]>();
         for (const id of list.problemIds) {
-          const cat = catalogById.get(id);
-          const topic = cat ? topicOf({ leetcodeId: id, topics: cat.topics }) : "Other";
+          const cat = catalogById.get(id) ?? storedById.get(id);
+          const topic = cat ? topicOf({ leetcodeId: id, topics: cat.topics, title: cat.title }) : "Other";
           const title = cat?.title ?? `LeetCode #${id}`;
           const difficulty = cat?.difficulty ?? "medium";
+          const url = cat?.url ?? `https://leetcode.com/problems/${slug(title)}/`;
           const group = topicGroups.get(topic) ?? [];
-          group.push({ leetcodeId: id, title, difficulty });
+          group.push({ leetcodeId: id, title, difficulty, url });
           topicGroups.set(topic, group);
         }
 
@@ -234,7 +256,7 @@ async function ListsContent() {
                               >
                                 <StateDot state={st} />
                                 <a
-                                  href={`https://leetcode.com/problems/${slug(p.title)}/`}
+                                  href={p.url}
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   className={cn(

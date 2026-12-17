@@ -23,8 +23,9 @@ import {
   type Stage,
   type TopicStats,
 } from "@/lib/dashboard-mastery";
-import { recommendNextAction } from "@/lib/recommendations";
-import { CATALOG, type CatalogProblem } from "@/lib/data/catalog";
+import { recommendNextAction, type CandidateProblem } from "@/lib/recommendations";
+import { CATALOG_IDS, extraCandidates } from "@/lib/leetcode-list-import";
+import { CATALOG } from "@/lib/data/catalog";
 import { displayProblemTitle } from "@/lib/problem-identity";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
@@ -120,7 +121,7 @@ async function TodayContent() {
     }),
   ]);
 
-  let candidates: CatalogProblem[] | undefined;
+  let candidates: CandidateProblem[] | undefined;
   const preferredRef = parsePreferredListId(user.preferredListId);
   let preferredIds: number[] = [];
   if (preferredRef?.kind === "builtin") {
@@ -134,6 +135,14 @@ async function TodayContent() {
   if (preferredIds.length > 0) {
     const idSet = new Set(preferredIds);
     candidates = CATALOG.filter((p) => idSet.has(p.leetcodeId));
+    // Imported LeetCode lists can hold problems outside the catalog.
+    const outside = preferredIds.filter((id) => !CATALOG_IDS.has(id));
+    if (outside.length > 0) {
+      const extraRows = await prisma.problem.findMany({
+        where: { leetcodeId: { in: outside }, platform: "leetcode" },
+      });
+      candidates = [...candidates, ...extraCandidates(outside, extraRows)];
+    }
   }
 
   const rec = recommendNextAction({ userProblems, attempts: attempts90, candidates, now });

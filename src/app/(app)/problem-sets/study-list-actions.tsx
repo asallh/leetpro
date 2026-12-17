@@ -137,6 +137,121 @@ export function CreateListButton() {
   );
 }
 
+// ---------- ImportListButton ----------
+
+export function ImportListButton() {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [source, setSource] = useState("");
+  const [train, setTrain] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  function handleOpen() {
+    setSource("");
+    setTrain(true);
+    setError(null);
+    setNotice(null);
+    setOpen(true);
+  }
+
+  function handleImport() {
+    if (!source.trim()) return;
+    setError(null);
+    startTransition(async () => {
+      const res = await fetch("/api/study-lists/import", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ source: source.trim(), train }),
+      });
+      const body = (await res.json().catch(() => null)) as
+        | { error?: unknown; imported?: number; notFound?: number }
+        | null;
+      if (!res.ok) {
+        setError(typeof body?.error === "string" ? body.error : "That didn't import. Check the link and try again.");
+        return;
+      }
+      router.refresh();
+      const missing = body?.notFound ?? 0;
+      if (missing > 0) {
+        // Say what was skipped before closing, so a typo doesn't go unnoticed.
+        setNotice(
+          `Imported ${body?.imported ?? 0}. ${missing} ${missing === 1 ? "problem wasn't" : "problems weren't"} found on LeetCode.`
+        );
+        return;
+      }
+      setOpen(false);
+    });
+  }
+
+  return (
+    <>
+      <Button variant="outline" size="default" onClick={handleOpen}>
+        Import from LeetCode
+      </Button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Import a LeetCode list</DialogTitle>
+          </DialogHeader>
+
+          <div className="space-y-3">
+            <label htmlFor="import-source" className="block text-sm text-muted-foreground">
+              Paste a study plan or list link, like leetcode.com/studyplan/top-interview-150. For a
+              private list, paste its problem links or the problems copied from the list page.
+            </label>
+            <textarea
+              id="import-source"
+              autoFocus
+              rows={5}
+              placeholder="https://leetcode.com/studyplan/top-interview-150/"
+              value={source}
+              onChange={(e) => setSource(e.target.value)}
+              className="w-full resize-y rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
+            />
+            <label className="flex items-start gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={train}
+                onChange={(e) => setTrain(e.target.checked)}
+                className="mt-0.5 size-4 accent-primary"
+              />
+              <span>
+                Train on this list
+                <span className="block text-muted-foreground">
+                  Makes it your preferred list, so Today picks new problems from it and schedules
+                  reviews as you log them.
+                </span>
+              </span>
+            </label>
+            {error && (
+              <p role="alert" className="text-sm text-destructive">
+                {error}
+              </p>
+            )}
+            {notice && (
+              <p role="status" className="text-sm">
+                {notice}
+              </p>
+            )}
+          </div>
+
+          <DialogFooter>
+            {notice ? (
+              <Button onClick={() => setOpen(false)}>Done</Button>
+            ) : (
+              <Button disabled={!source.trim() || pending} onClick={handleImport}>
+                {pending ? "Importing..." : "Import"}
+              </Button>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
 // ---------- EditListProblems ----------
 
 export function EditListProblems({
