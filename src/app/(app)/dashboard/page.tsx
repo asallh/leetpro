@@ -22,8 +22,9 @@ import {
   type Stage,
   type TopicStats,
 } from "@/lib/dashboard-mastery";
-import { recommendNextAction } from "@/lib/recommendations";
-import { CATALOG, type CatalogProblem } from "@/lib/data/catalog";
+import { recommendNextAction, type CandidateProblem } from "@/lib/recommendations";
+import { extraCandidates } from "@/lib/leetcode-list-import";
+import { CATALOG } from "@/lib/data/catalog";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { format, isToday, subDays } from "date-fns";
@@ -118,14 +119,21 @@ async function TodayContent() {
     }),
   ]);
 
-  let candidates: CatalogProblem[] | undefined;
+  let candidates: CandidateProblem[] | undefined;
   if (user.preferredListId) {
     const preferred = await prisma.studyList.findUnique({
       where: { id: user.preferredListId },
     });
     if (preferred && preferred.problemIds.length > 0) {
       const idSet = new Set(preferred.problemIds);
-      candidates = CATALOG.filter((p) => idSet.has(p.leetcodeId));
+      // Imported LeetCode lists can hold problems outside the catalog.
+      const extraRows = await prisma.problem.findMany({
+        where: { leetcodeId: { in: preferred.problemIds }, platform: "leetcode" },
+      });
+      candidates = [
+        ...CATALOG.filter((p) => idSet.has(p.leetcodeId)),
+        ...extraCandidates(preferred.problemIds, extraRows),
+      ];
     }
   }
 

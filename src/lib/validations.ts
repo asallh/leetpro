@@ -75,3 +75,10 @@ export type LogAttemptInput = z.infer<typeof logAttemptSchema>;
 export type UpdateAttemptInput = z.infer<typeof updateAttemptSchema>;
 export type CreateStudyListInput = z.infer<typeof createStudyListSchema>;
 export type UpdateStudyListInput = z.infer<typeof updateStudyListSchema>;
+
+/** POST /api/study-lists/import: a LeetCode list link or pasted problems. */
+export const importStudyListSchema = z.object({
+  source: z.string().trim().min(1).max(50_000),
+  /** Set the imported list as the preferred list, so the trainer uses it. */
+  train: z.boolean().default(true),
+});
