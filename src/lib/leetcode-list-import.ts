@@ -150,7 +150,7 @@ export function importedListName(source: ListSource, leetcodeName?: string | nul
     .slice(0, 200);
 }
 
-const CATALOG_IDS = new Set(CATALOG.map((p) => p.leetcodeId));
+export const CATALOG_IDS = new Set(CATALOG.map((p) => p.leetcodeId));
 
 /**
  * Problems a preferred list holds that the curated catalog doesn't, as

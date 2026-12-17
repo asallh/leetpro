@@ -1,4 +1,5 @@
 import { getRequiredSession } from "@/lib/auth-server";
+import { builtInListProblemIds, parsePreferredListId } from "@/lib/preferred-list";
 import { prisma } from "@/lib/db";
 import { DifficultyBadge } from "@/components/difficulty-badge";
 import { ListRings } from "@/components/list-rings";
@@ -23,8 +24,9 @@ import {
   type TopicStats,
 } from "@/lib/dashboard-mastery";
 import { recommendNextAction, type CandidateProblem } from "@/lib/recommendations";
-import { extraCandidates } from "@/lib/leetcode-list-import";
+import { CATALOG_IDS, extraCandidates } from "@/lib/leetcode-list-import";
 import { CATALOG } from "@/lib/data/catalog";
+import { displayProblemTitle } from "@/lib/problem-identity";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { format, isToday, subDays } from "date-fns";
@@ -110,7 +112,7 @@ async function TodayContent() {
         result: true,
         confidence: true,
         timeMinutes: true,
-        problem: { select: { title: true, slug: true, difficulty: true } },
+        problem: { select: { title: true, slug: true, leetcodeId: true, difficulty: true } },
       },
     }),
     prisma.user.findUniqueOrThrow({
@@ -120,20 +122,26 @@ async function TodayContent() {
   ]);
 
   let candidates: CandidateProblem[] | undefined;
-  if (user.preferredListId) {
+  const preferredRef = parsePreferredListId(user.preferredListId);
+  let preferredIds: number[] = [];
+  if (preferredRef?.kind === "builtin") {
+    preferredIds = builtInListProblemIds(preferredRef.key);
+  } else if (preferredRef?.kind === "custom") {
     const preferred = await prisma.studyList.findUnique({
-      where: { id: user.preferredListId },
+      where: { id: preferredRef.id },
     });
-    if (preferred && preferred.problemIds.length > 0) {
-      const idSet = new Set(preferred.problemIds);
-      // Imported LeetCode lists can hold problems outside the catalog.
+    preferredIds = preferred?.problemIds ?? [];
+  }
+  if (preferredIds.length > 0) {
+    const idSet = new Set(preferredIds);
+    candidates = CATALOG.filter((p) => idSet.has(p.leetcodeId));
+    // Imported LeetCode lists can hold problems outside the catalog.
+    const outside = preferredIds.filter((id) => !CATALOG_IDS.has(id));
+    if (outside.length > 0) {
       const extraRows = await prisma.problem.findMany({
-        where: { leetcodeId: { in: preferred.problemIds }, platform: "leetcode" },
+        where: { leetcodeId: { in: outside }, platform: "leetcode" },
       });
-      candidates = [
-        ...CATALOG.filter((p) => idSet.has(p.leetcodeId)),
-        ...extraCandidates(preferred.problemIds, extraRows),
-      ];
+      candidates = [...candidates, ...extraCandidates(outside, extraRows)];
     }
   }
 
@@ -163,7 +171,7 @@ async function TodayContent() {
     ...rec.reviews.map((r) => ({
       key: r.userProblemId,
       action: "Review" as const,
-      title: r.problem.title,
+      title: displayProblemTitle(r.problem),
       url: r.problem.url,
       platform: r.problem.platform,
       difficulty: r.problem.difficulty,
@@ -173,7 +181,7 @@ async function TodayContent() {
     ...rec.newProblems.slice(0, rec.reviews.length > 0 ? 1 : 3).map((n) => ({
       key: n.problem.id,
       action: "Start" as const,
-      title: n.problem.title,
+      title: displayProblemTitle(n.problem),
       url: n.problem.url,
       platform: n.problem.platform,
       difficulty: n.problem.difficulty,
@@ -290,7 +298,7 @@ async function TodayContent() {
                       </td>
                       <td className="py-3 pr-4">
                         <Link href={`/problems/${a.problem.slug}`} className="font-medium hover:underline">
-                          {a.problem.title}
+                          {displayProblemTitle(a.problem)}
                         </Link>
                         <DifficultyBadge difficulty={a.problem.difficulty} className="ml-3 text-xs" />
                       </td>

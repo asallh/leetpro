@@ -338,15 +338,9 @@ export function SetPreferredButton({
 
   function handleToggle() {
     startTransition(async () => {
-      if (isPreferred) {
-        await fetch(`/api/study-lists/${listId}/preferred`, {
-          method: "DELETE",
-        });
-      } else {
-        await fetch(`/api/study-lists/${listId}/preferred`, {
-          method: "PUT",
-        });
-      }
+      // listId may be a built-in list's `builtin:<key>`, so encode it.
+      const url = `/api/study-lists/${encodeURIComponent(listId)}/preferred`;
+      await fetch(url, { method: isPreferred ? "DELETE" : "PUT" });
       router.refresh();
     });
   }
