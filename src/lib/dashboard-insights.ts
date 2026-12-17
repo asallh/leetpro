@@ -2,12 +2,13 @@ import { addDays, differenceInCalendarDays, startOfDay } from "date-fns";
 import { CATALOG, roadmapTopic } from "@/lib/data/catalog";
 import { BLIND_75, GRIND_75, NEETCODE_150_IDS } from "@/lib/data/problem-lists";
 import { TOPICS } from "@/lib/data/topics";
+import { listLeetcodeId } from "@/lib/list-match";
 import { estimateRecall, isFading } from "@/lib/recall";
 
 /** Same rule as the Problem Sets page: a problem counts as solved at best confidence 3+. */
 export const SOLVED_CONFIDENCE = 3;
 
-type ProblemRef = { leetcodeId: number | null; topics: string[]; title: string };
+type ProblemRef = { leetcodeId: number | null; topics: string[]; title: string; slug?: string | null };
 
 export type TrackedLike = {
   id: string;
@@ -74,11 +75,12 @@ export function buildProgress(tracked: TrackedLike[], attempts: AttemptLite[], n
   let solved = 0;
   const byDifficulty = { easy: 0, medium: 0, hard: 0 };
   for (const t of tracked) {
-    if (t.problem.leetcodeId != null) attemptedIds.add(t.problem.leetcodeId);
+    const id = listLeetcodeId(t.problem);
+    if (id != null) attemptedIds.add(id);
     if ((t.bestConfidence ?? 0) >= SOLVED_CONFIDENCE) {
       solved++;
       byDifficulty[t.problem.difficulty]++;
-      if (t.problem.leetcodeId != null) solvedIds.add(t.problem.leetcodeId);
+      if (id != null) solvedIds.add(id);
     }
   }
 
@@ -141,7 +143,9 @@ export function buildTopicMap(tracked: TrackedLike[], attempts: AttemptLite[], n
   const byLc = new Map<number, TrackedLike>();
   const byProblemId = new Map<string, TrackedLike>();
   for (const t of tracked) {
-    if (t.problem.leetcodeId != null) byLc.set(t.problem.leetcodeId, t);
+    const id = listLeetcodeId(t.problem);
+    // A row's own number beats one matched by slug or title.
+    if (id != null && (!byLc.has(id) || t.problem.leetcodeId === id)) byLc.set(id, t);
     byProblemId.set(t.problemId, t);
   }
   const confByTopic = new Map<string, number[]>();
@@ -165,7 +169,7 @@ export function buildTopicMap(tracked: TrackedLike[], attempts: AttemptLite[], n
       state: stateOf(byLc.get(p.leetcodeId)),
     }));
     const extras = tracked.filter(
-      (t) => topicOf(t.problem) === topic && (t.problem.leetcodeId == null || !catalogIds.has(t.problem.leetcodeId))
+      (t) => topicOf(t.problem) === topic && !catalogIds.has(listLeetcodeId(t.problem) ?? -1)
     );
     for (const t of extras) cells.push({ title: t.problem.title, state: stateOf(t) });
     const attempted = cells.filter((c) => c.state !== "untouched").length;

@@ -1,5 +1,6 @@
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { findLeetcodeTwin } from "@/lib/problem-twin";
 import { limitUser } from "@/lib/rate-limit";
 import { estimateRecall } from "@/lib/recall";
 import { headers } from "next/headers";
@@ -19,7 +20,14 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "slug is required" }, { status: 400 });
   }
 
-  const problem = await prisma.problem.findUnique({ where: { slug } });
+  // On NeetCode, the attempts may live on the LeetCode problem it mirrors.
+  // Older extension builds send no platform, so a slug miss still tries the
+  // NeetCode slug a merge stored on the LeetCode row.
+  const problem =
+    searchParams.get("platform") === "neetcode"
+      ? ((await findLeetcodeTwin({ slug, title: searchParams.get("title") })) ??
+        (await prisma.problem.findUnique({ where: { slug } })))
+      : ((await prisma.problem.findUnique({ where: { slug } })) ?? (await findLeetcodeTwin({ slug })));
   if (!problem) {
     return NextResponse.json({ found: false });
   }

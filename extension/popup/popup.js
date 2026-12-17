@@ -49,6 +49,8 @@ document.getElementById("retry-btn").addEventListener("click", () => init());
 
 let selectedConfidence = 3;
 let currentProblem = null;
+// The site the active tab is on, which is where this attempt was solved.
+let currentPlatform = "leetcode";
 
 function showState(name) {
   Object.values(states).forEach((el) => el.classList.add("hidden"));
@@ -103,6 +105,7 @@ document.getElementById("attempt-form").addEventListener("submit", async (e) => 
 
   const data = {
     problemId: currentProblem.id,
+    platform: currentPlatform,
     result: document.getElementById("result").value,
     confidence: selectedConfidence,
     timeMinutes: document.getElementById("time-minutes").value
@@ -242,6 +245,7 @@ async function init() {
     // Get current tab URL to detect problem
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     const slug = extractSlug(tab?.url);
+    currentPlatform = /^https:\/\/(www\.)?neetcode\.io\//.test(tab?.url ?? "") ? "neetcode" : "leetcode";
 
     if (!slug) {
       showStatsUI();
@@ -253,7 +257,12 @@ async function init() {
     const storedProblem = stored.currentProblem;
 
     // Fetch server-side stats for this slug
-    chrome.runtime.sendMessage({ type: "GET_PROBLEM_STATS", slug }, (res) => {
+    chrome.runtime.sendMessage({
+      type: "GET_PROBLEM_STATS",
+      slug,
+      platform: currentPlatform,
+      title: storedProblem?.slug === slug ? storedProblem.title : undefined,
+    }, (res) => {
       if (res?.status === 401) {
         showState("notAuth");
         return;

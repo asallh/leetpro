@@ -4,6 +4,7 @@ import { DifficultyBadge } from "@/components/difficulty-badge";
 import { PageHeader } from "@/components/page-header";
 import { RecallMeter } from "@/components/recall-meter";
 import { buttonVariants } from "@/components/ui/button";
+import { problemLink } from "@/lib/problem-link";
 import { estimateRecall } from "@/lib/recall";
 import { topicOf } from "@/lib/dashboard-insights";
 import { cn } from "@/lib/utils";
@@ -27,7 +28,17 @@ async function ReviewContent() {
 
   const due = await prisma.userProblem.findMany({
     where: { userId: session.user.id, nextReviewDate: { lte: now } },
-    include: { problem: true },
+    include: {
+      problem: {
+        include: {
+          // Only the sites they solved it on, to link back to the right one.
+          attempts: {
+            where: { userId: session.user.id, platform: { not: null } },
+            select: { date: true, createdAt: true, platform: true },
+          },
+        },
+      },
+    },
     orderBy: { nextReviewDate: "asc" },
   });
 
@@ -56,6 +67,7 @@ async function ReviewContent() {
         <ol className="divide-y rounded-2xl border bg-card">
           {due.map((up) => {
             const recall = estimateRecall(up.lastAttemptDate, up.reviewInterval, now);
+            const link = problemLink(up.problem, up.problem.attempts);
             return (
               <li key={up.id} className="flex flex-wrap items-center gap-x-8 gap-y-4 px-5 py-5 sm:px-6">
                 <div className="min-w-0 flex-1 basis-72">
@@ -81,12 +93,12 @@ async function ReviewContent() {
                 </div>
                 <div className="flex gap-2">
                   <a
-                    href={up.problem.url}
+                    href={link.url}
                     target="_blank"
                     rel="noopener noreferrer"
                     className={cn(buttonVariants({ variant: "outline", size: "lg" }), "rounded-lg")}
                   >
-                    Open on LeetCode
+                    Open on {link.platform === "neetcode" ? "NeetCode" : "LeetCode"}
                   </a>
                   <ReviewAttemptDialog problemId={up.problemId} problemTitle={up.problem.title} />
                 </div>

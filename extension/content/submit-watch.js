@@ -10,7 +10,7 @@
 //   judge finishes (state "SUCCESS", status_msg "Accepted"). Run polls the
 //   same path with a runcode_… id and returns code_answer fields.
 // NeetCode: Submit POSTs /api/executeCodeFunctionHttp and gets back
-//   { data: { status: { description: "Accepted" } } }. Run uses a different
+//   { data: { statusDescription: "Accepted" } }. Run uses a different
 //   function, /api/runCodeFunctionHttp, which we never match.
 
 (function () {
@@ -55,7 +55,10 @@
       return (text) => {
         const body = parse(text);
         const result = body?.data ?? body?.result ?? body;
-        if (result?.status?.description === "Accepted") announce(id);
+        if (
+          result?.status?.description === "Accepted" ||
+          result?.statusDescription === "Accepted"
+        ) announce(id);
       };
     }
     return null;

@@ -215,7 +215,7 @@ This writes `dist/extension/` (load it unpacked to test) and `dist/leetpro-exten
 - replaces the `localhost` host permission with `https://your-domain.com/*`, so Chrome sends the session cookie and the requests skip CORS
 - refuses non-HTTPS origins, URLs with a path, leftover `localhost` references, and manifest entries that point at missing files
 
-`--env` works like the web app's `ENV` and can also come from it. Anything but `prod`, including leaving it out, builds a dev extension: it's named **LeetPro (Dev)**, shows a violet DEV pill in the popup, and stamps a DEV band on the toolbar icon. The checked-in `extension/` folder is a dev build too. Build with `--env prod` for the Web Store.
+`--env` can also come from `ENV`. Anything but `prod`, including leaving it out, builds a dev extension (unlike the web app, which treats an unset `ENV` as production): it's named **LeetPro (Dev)**, shows a violet DEV pill in the popup, and stamps a DEV band on the toolbar icon. The checked-in `extension/` folder is a dev build too. Build with `--env prod` for the Web Store.
 
 `--api-base` can also come from `LEETPRO_API_BASE`. `--version` is optional and overrides `manifest.json`. Bump it on every Web Store upload.
 
@@ -257,17 +257,26 @@ Every endpoint except `/api/auth/*` requires an authenticated session.
 
 | Method | Endpoint | Description |
 | :----- | :------- | :---------- |
-| `GET` | `/api/problems` | List problems with the user's progress |
-| `GET` | `/api/problems/stats?slug=` | Attempt history and stats for one problem |
+| `GET` | `/api/problems` | List problems with the user's progress. Optional filters: `status` (`new_problem`, `learning`, `review`, `mastered`), `difficulty` (`easy`, `medium`, `hard`), `topic`, `list` |
+| `GET` | `/api/problems/stats?slug=` | Attempt history and stats for one problem. Optional `platform` and `title` help match a NeetCode page to its LeetCode problem |
 | `POST` | `/api/problems/detect` | Find or create a problem from its slug and platform; used by the extension |
-| `GET` | `/api/attempts` | List the user's attempts |
+| `GET` | `/api/attempts` | List the user's attempts, newest first. `limit` from 1 to 100, default 20 |
 | `POST` | `/api/attempts` | Log an attempt and reschedule the problem |
-| `PATCH` | `/api/attempts/:id` | Edit an attempt and recompute its schedule |
+| `PATCH` | `/api/attempts/:id` | Edit an attempt and recompute its schedule; `null` clears a field |
+| `DELETE` | `/api/attempts/:id` | Remove an attempt logged by mistake and replay the schedule without it |
 | `GET` | `/api/review` | Problems due for review |
 | `GET` | `/api/stats` | Dashboard metrics |
+| `GET` | `/api/study-lists` | The user's custom study lists and their preferred list |
+| `POST` | `/api/study-lists` | Create a custom study list (up to 20 per user) |
+| `PATCH` | `/api/study-lists/:id` | Rename a study list or change its problems |
+| `DELETE` | `/api/study-lists/:id` | Delete a study list |
+| `PUT` | `/api/study-lists/:id/preferred` | Make a list the preferred one |
+| `DELETE` | `/api/study-lists/:id/preferred` | Clear the preferred list |
+| `POST` | `/api/study-lists/suggestions` | Suggest problems to add to a list (up to 500 ids in) |
+| `GET` | `/api/extension/download` | Zip of the pre-release extension. Only when `ENV` is `dev` or `test`; 404 otherwise |
 | `*` | `/api/auth/*` | Better Auth handlers |
 
-Request bodies are validated with Zod schemas in [`src/lib/validations.ts`](src/lib/validations.ts).
+Request bodies are validated with Zod schemas in [`src/lib/validations.ts`](src/lib/validations.ts). A malformed body or an unknown filter value gets a `400`. Reads and writes are rate limited per user (120 reads and 30 writes a minute); over the limit returns `429` with `Retry-After`.
 
 ## Data model
 
