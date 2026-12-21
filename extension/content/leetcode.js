@@ -203,6 +203,7 @@
     document.addEventListener(
       "click",
       (event) => {
+        if (lpFromOverlay(event)) return;
         const target = event.target;
         if (target?.closest?.('[data-e2e-locator="console-submit-button"]')) arm();
         else if (target?.closest?.('[data-e2e-locator="console-run-button"]')) disarm();
@@ -212,7 +213,8 @@
     document.addEventListener(
       "keydown",
       (event) => {
-        if (!(event.metaKey || event.ctrlKey)) return;
+        // The overlay's own Cmd/Ctrl+Enter saves the attempt; not a Submit.
+        if (!(event.metaKey || event.ctrlKey) || lpFromOverlay(event)) return;
         if (event.key === "Enter") arm();
         else if (event.key === "'") disarm();
       },

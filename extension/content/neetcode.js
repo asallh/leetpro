@@ -63,14 +63,14 @@
   function watchForAcceptedSubmission(problem) {
     // Submit and Run share one result panel, and the URL doesn't change on
     // submit, so we key each overlay by submission rather than by page.
-    let armedUntil = 0; // DOM fallback window after pressing Submit
+    const guard = lpCreateSubmitGuard(); // DOM fallback, armed by Submit
     let lastTriggerAt = 0;
 
     function trigger() {
       // Network and DOM signals can both see the same submission.
       if (Date.now() - lastTriggerAt < 15000) return;
       lastTriggerAt = Date.now();
-      armedUntil = 0;
+      guard.handled(findAcceptedResult());
       // The header has certainly rendered by now; refresh in case the
       // first read ran before it did.
       const freshDifficulty = readDifficulty();
@@ -88,13 +88,15 @@
 
     // Fallback: the result panel. Armed by Submit (button or Ctrl/Cmd+Enter),
     // disarmed by Run (button or Ctrl/Cmd+'), because Run renders its own
-    // "Accepted" in the same panel.
-    const arm = () => (armedUntil = Date.now() + 2 * 60 * 1000);
-    const disarm = () => (armedUntil = 0);
+    // "Accepted" in the same panel. Keys and clicks inside the LeetPro
+    // overlay never count: its own Cmd/Ctrl+Enter saves the attempt (#64).
+    const arm = () => guard.arm(findAcceptedResult());
+    const disarm = () => guard.disarm();
 
     document.addEventListener(
       "click",
       (event) => {
+        if (lpFromOverlay(event)) return;
         const button = event.target?.closest?.("button");
         if (!button) return;
         const label = button.textContent?.trim().toLowerCase();
@@ -106,7 +108,7 @@
     document.addEventListener(
       "keydown",
       (event) => {
-        if (!(event.metaKey || event.ctrlKey)) return;
+        if (!(event.metaKey || event.ctrlKey) || lpFromOverlay(event)) return;
         if (event.key === "Enter") arm();
         else if (event.key === "'") disarm();
       },
@@ -114,8 +116,7 @@
     );
 
     const observer = new MutationObserver(() => {
-      if (Date.now() > armedUntil) return;
-      if (findAcceptedResult()) trigger();
+      if (guard.check(findAcceptedResult())) trigger();
     });
     observer.observe(document.body, { childList: true, subtree: true });
 
