@@ -9,7 +9,7 @@ body:
         Thanks for testing! A good report lets someone fix the bug **without having to ask you anything**.
         Picture a developer who has never seen this bug: what would they need to see it happen on their own screen?
 
-        **Title tip:** say where and what, e.g. `[Bug] Review page – "Open problem" links to LeetCode instead of NeetCode`.
+        **Title tip:** say where and what, e.g. `[Bug] Problem detail page – "Open on NeetCode" links to LeetCode instead`.
 
   - type: dropdown
     id: area
@@ -21,7 +21,6 @@ body:
         - Problems list
         - Problem detail page
         - Problem sets / NeetCode map
-        - Review
         - Settings
         - Sign in / Sign up
         - Subscribe / Billing / Checkout
@@ -35,7 +34,7 @@ body:
     attributes:
       label: Page URL
       description: Copy it from the address bar.
-      placeholder: https://…/review
+      placeholder: https://…/problems
     validations:
       required: false
 
@@ -67,7 +66,7 @@ body:
     attributes:
       label: What did you expect to happen?
       description: And why. If it worked before, or works somewhere else in the app, say so.
-      placeholder: 'It should show "Redundant Connection", the same way the Review page does.'
+      placeholder: 'It should show "Redundant Connection", the same way the Problems list does.'
     validations:
       required: true
 

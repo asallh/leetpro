@@ -55,8 +55,7 @@ Surfaces and their jobs:
 | Extension overlay | Log an accepted submission: result, confidence 1–5, time, help used, approach, patterns, notes, solution |
 | Extension popup | The user's history with the problem on screen; account state |
 | Dashboard | Recommended next action, review queue, forecast, memory and topic summary, streaks |
-| Review | Everything due today, most urgent first, with inline logging |
-| Problems | Every tracked problem with status, recall and attempt history; edit past attempts |
+| Problems | Every tracked problem with status, recall and attempt history; a Needs review filter for what's due; edit past attempts |
 | Lists | Progress through Blind 75, Grind 75, NeetCode 150 |
 | Landing, sign-in, sign-up | Explain the promise and get the user signed in |
 

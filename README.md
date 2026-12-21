@@ -43,10 +43,9 @@ A spaced-repetition ledger for LeetCode and NeetCode practice. A Chrome extensio
 - **Automatic capture.** The extension detects accepted submissions on `leetcode.com` and `neetcode.io` and opens an in-page overlay to log the attempt: result, confidence (1–5), time, help used, approach, patterns, notes, and the full solution with its language.
 - **Spaced-repetition scheduling.** Each attempt reschedules the problem. Intervals grow with confidence (1 → 3 → 7 → 14 days, then doubling up to 180) and reset when you struggle.
 - **Recall estimates.** An exponential forgetting curve shows how well you probably still remember every problem, so fading ones stand out before they're due.
-- **Review queue.** One page of what's due today, ordered by urgency.
 - **Curated lists.** Track progress through Blind 75, Grind 75, and NeetCode 150.
 - **Today.** What to solve tonight, reviews due this week, progress through Blind 75, Grind 75 and NeetCode 150 with a projected finish date, and your weakest and strongest topics.
-- **Problems.** Every logged problem in one table, filterable by status and by topic.
+- **Problems.** Every logged problem in one table, filterable by status and by topic. The Needs review filter shows everything due or fading.
 - **Editable history.** Edit any past attempt; the schedule is recomputed from a snapshot taken before that attempt.
 - **Extension popup stats.** See per-problem history right from the toolbar while you're on a problem page.
 - **Sign-in options.** Email and password, or Google, GitHub, and Discord OAuth.
@@ -59,7 +58,7 @@ flowchart LR
     B --> C[Overlay: log result,<br/>confidence, solution]
     C -->|POST /api/attempts| D[(PostgreSQL)]
     D --> E[Scheduler computes<br/>next review date]
-    E --> F[Review queue &<br/>recall estimates]
+    E --> F[Today's plan &<br/>recall estimates]
     F --> A
 ```
 
@@ -115,9 +114,9 @@ leetpro/
 │   └── seed.ts               # Seeds Blind 75, Grind 75, NeetCode 150
 ├── src/
 │   ├── app/
-│   │   ├── (app)/            # Authenticated pages: dashboard, problems, review, lists
+│   │   ├── (app)/            # Authenticated pages: dashboard, problems, problem sets, settings
 │   │   ├── (auth)/           # Sign-in / sign-up
-│   │   └── api/              # Route handlers (attempts, problems, review, stats, auth)
+│   │   └── api/              # Route handlers (attempts, problems, stats, study lists, auth)
 │   ├── components/           # App components + shadcn/ui primitives in ui/
 │   ├── lib/                  # Auth, Prisma client, scheduler, recall model, validation
 │   │   └── data/             # Problem lists and topics
@@ -264,7 +263,6 @@ Every endpoint except `/api/auth/*` requires an authenticated session.
 | `POST` | `/api/attempts` | Log an attempt and reschedule the problem |
 | `PATCH` | `/api/attempts/:id` | Edit an attempt and recompute its schedule; `null` clears a field |
 | `DELETE` | `/api/attempts/:id` | Remove an attempt logged by mistake and replay the schedule without it |
-| `GET` | `/api/review` | Problems due for review |
 | `GET` | `/api/stats` | Dashboard metrics |
 | `GET` | `/api/study-lists` | The user's custom study lists and their preferred list |
 | `POST` | `/api/study-lists` | Create a custom study list (up to 20 per user) |
