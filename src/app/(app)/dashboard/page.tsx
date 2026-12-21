@@ -273,7 +273,7 @@ async function TodayContent() {
               </ul>
             )}
             {rec.reviewsRemaining > 0 && (
-              <Link href="/review" className="mt-3 inline-block text-sm font-medium text-primary hover:underline">
+              <Link href="/problems?show=review" className="mt-3 inline-block text-sm font-medium text-primary hover:underline">
                 {rec.reviewsRemaining} more {rec.reviewsRemaining === 1 ? "review" : "reviews"} waiting
               </Link>
             )}
