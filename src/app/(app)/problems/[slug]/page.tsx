@@ -10,7 +10,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { ArrowUpRight } from "lucide-react";
 import { lastAttemptPlatform, platformLabel } from "@/lib/platform";
 import { Prose } from "@/components/prose";
-import { ReviewAttemptDialog } from "../../review/review-attempt-dialog";
+import { ReviewAttemptDialog } from "./review-attempt-dialog";
 import { MemoryTrace } from "./memory-trace";
 import { RemoveAttempt } from "./remove-attempt";
 import { ProblemVerdict } from "./verdict";

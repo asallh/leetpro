@@ -18,7 +18,6 @@ const ENV_PILL_STYLES: Record<EnvPill, string> = {
 const navItems = [
   { label: "Today", href: "/dashboard" },
   { label: "Problems", href: "/problems" },
-  { label: "Review", href: "/review" },
   { label: "Problem Sets", href: "/problem-sets" },
 ];
 
