@@ -167,9 +167,13 @@ async function TodayContent() {
   const untouchedTopics = topicMap.filter((t) => t.attempted === 0);
   const worst = startedTopics.find((t) => t.avgConfidence != null);
 
+  // Review titles link to the problem's page; new problems have no page yet.
+  const reviewSlugs = new Map(userProblems.map((up) => [up.id, up.problem.slug]));
+
   const tonight = [
     ...rec.reviews.map((r) => ({
       key: r.userProblemId,
+      slug: reviewSlugs.get(r.userProblemId) ?? null,
       action: "Review" as const,
       title: displayProblemTitle(r.problem),
       url: r.problem.url,
@@ -180,6 +184,7 @@ async function TodayContent() {
     })),
     ...rec.newProblems.slice(0, rec.reviews.length > 0 ? 1 : 3).map((n) => ({
       key: n.problem.id,
+      slug: null,
       action: "Start" as const,
       title: displayProblemTitle(n.problem),
       url: n.problem.url,
@@ -230,7 +235,13 @@ async function TodayContent() {
                   <li key={t.key} className="flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-4 sm:px-6">
                     <div className="min-w-0 flex-1 basis-64">
                       <p className="text-[1.0625rem] font-semibold">
-                        <span className={t.action === "Review" ? "highlight" : undefined}>{t.title}</span>
+                        {t.slug ? (
+                          <Link href={`/problems/${t.slug}`} className="hover:underline">
+                            <span className={t.action === "Review" ? "highlight" : undefined}>{t.title}</span>
+                          </Link>
+                        ) : (
+                          <span className={t.action === "Review" ? "highlight" : undefined}>{t.title}</span>
+                        )}
                       </p>
                       <p className="mt-1 flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground">
                         <DifficultyBadge difficulty={t.difficulty} />
