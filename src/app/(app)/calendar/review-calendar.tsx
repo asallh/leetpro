@@ -271,7 +271,7 @@ function NewCard({ suggestion: s }: { suggestion: CalendarSuggestion }) {
       target="_blank"
       rel="noopener noreferrer"
       title={`${s.topic}: ${s.reason}`}
-      className={cn(CARD, "border-[1.5px] border-dashed border-faint hover:bg-secondary")}
+      className={cn(CARD, "border border-input hover:bg-secondary")}
     >
       <span className={CARD_TITLE}>{s.title}</span>
       <span className="mt-1 block text-[0.8125rem] text-muted-foreground">
