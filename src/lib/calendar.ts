@@ -1,7 +1,7 @@
-import { addDays, differenceInCalendarDays, format, startOfDay, startOfWeek } from "date-fns";
+import { addDays, differenceInCalendarDays, format, startOfDay } from "date-fns";
 
-/** Weeks shown at once, starting with the current one. */
-export const CALENDAR_WEEKS = 5;
+/** Fewer reviews than this never makes a day "heaviest". */
+const HEAVY_DAY = 3;
 /** Days ahead that get a suggested new problem. Further out is guesswork. */
 export const SUGGESTION_DAYS = 14;
 
@@ -42,10 +42,18 @@ export function dayKey(d: Date): string {
   return format(d, "yyyy-MM-dd");
 }
 
-/** Every day of a page of weeks (Monday first). Page 0 starts with the current week. */
-export function calendarDays(now: Date, page = 0): Date[] {
-  const start = addDays(startOfWeek(now, { weekStartsOn: 1 }), page * CALENDAR_WEEKS * 7);
-  return Array.from({ length: CALENDAR_WEEKS * 7 }, (_, i) => addDays(start, i));
+/** `count` seven-day weeks, the first one starting today. */
+export function rollingWeeks(now: Date, count: number): Date[][] {
+  const today = startOfDay(now);
+  return Array.from({ length: count }, (_, w) => Array.from({ length: 7 }, (_, d) => addDays(today, w * 7 + d)));
+}
+
+/** The one day with clearly the most reviews, or null when it is a tie or every day is light. */
+export function heaviestDay(days: Map<string, CalendarDay>, dates: Date[]): Date | null {
+  const count = (d: Date) => days.get(dayKey(d))?.reviews.length ?? 0;
+  const max = Math.max(0, ...dates.map(count));
+  const top = dates.filter((d) => count(d) === max);
+  return max >= HEAVY_DAY && top.length === 1 ? top[0] : null;
 }
 
 /**

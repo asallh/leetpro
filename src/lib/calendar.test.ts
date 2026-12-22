@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
-  CALENDAR_WEEKS,
   SUGGESTION_DAYS,
   buildCalendar,
-  calendarDays,
   dayKey,
+  heaviestDay,
+  rollingWeeks,
   type CalendarReview,
   type CalendarSuggestion,
 } from "@/lib/calendar";
@@ -18,17 +18,30 @@ const suggestions = Array.from({ length: SUGGESTION_DAYS }, (_, i) => suggestion
 const build = (over: Partial<Parameters<typeof buildCalendar>[0]> = {}) =>
   buildCalendar({ reviews: [], suggestions: [], now, holdToday: false, maxReviews: 4, ...over });
 
-describe("calendarDays", () => {
-  it("starts on this week's Monday and pages without gaps", () => {
-    const first = calendarDays(now);
-    expect(first).toHaveLength(CALENDAR_WEEKS * 7);
-    expect(dayKey(first[0])).toBe("2026-12-21");
-    expect(dayKey(first.at(-1)!)).toBe("2027-01-24");
-    expect(dayKey(calendarDays(now, 1)[0])).toBe("2027-01-25");
+describe("rollingWeeks", () => {
+  it("starts today and runs on without gaps", () => {
+    const weeks = rollingWeeks(now, 5);
+    expect(weeks.map((w) => w.length)).toEqual([7, 7, 7, 7, 7]);
+    expect(dayKey(weeks[0][0])).toBe("2026-12-22");
+    expect(dayKey(weeks[1][0])).toBe("2026-12-29");
+    expect(dayKey(weeks[4][6])).toBe("2027-01-25");
+  });
+});
+
+describe("heaviestDay", () => {
+  const week = rollingWeeks(now, 1)[0];
+  const on = (day: number, n: number) =>
+    Array.from({ length: n }, (_, i) => review(`${day}-${i}`, new Date(2026, 11, day, 20)));
+
+  it("names the day with the most reviews", () => {
+    const top = heaviestDay(build({ reviews: [...on(23, 2), ...on(24, 4)] }), week);
+    expect(top && dayKey(top)).toBe("2026-12-24");
   });
 
-  it("keeps Sunday in the week that started on Monday", () => {
-    expect(dayKey(calendarDays(new Date(2026, 11, 27, 23))[0])).toBe("2026-12-21");
+  it("names none on a tie or when every day is light", () => {
+    expect(heaviestDay(build({ reviews: [...on(23, 3), ...on(24, 3)] }), week)).toBeNull();
+    expect(heaviestDay(build({ reviews: on(23, 2) }), week)).toBeNull();
+    expect(heaviestDay(build(), week)).toBeNull();
   });
 });
 
