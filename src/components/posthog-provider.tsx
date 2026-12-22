@@ -4,6 +4,7 @@ import posthog from "posthog-js";
 import { PostHogProvider as PHProvider } from "posthog-js/react";
 import { useEffect, useRef } from "react";
 import { useSession } from "@/lib/auth-client";
+import { redactResetTokens } from "@/lib/password-reset";
 
 const LAST_VISIT_KEY = "leetpro_last_visit";
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -19,6 +20,8 @@ function usePostHogInit() {
       api_host: host || "https://us.i.posthog.com",
       capture_pageview: true,
       capture_pageleave: true,
+      // Events carry page URLs, and a reset link's URL holds its token.
+      before_send: redactResetTokens,
       loaded: () => {},
     });
   }, []);

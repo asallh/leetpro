@@ -2,7 +2,11 @@ import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
 import { APIError, createAuthMiddleware, getAuthoritativeSessionFromCtx } from "better-auth/api";
+import { waitUntil } from "@vercel/functions";
 import { prisma } from "./db";
+import { canSendEmail, sendEmail } from "./email";
+import { RESET_LINK_MINUTES, resetPasswordEmail, resetPasswordUrl } from "./password-reset";
+import { RATE_RULES, consumeRateLimit } from "./rate-limit";
 import { GATE_COOKIE, gateEnabled, isValidGateToken } from "./site-gate";
 import { deleteNeedsPassword, unlinkRemovesPassword } from "./delete-guard";
 import { trackSignup } from "./analytics";
@@ -39,6 +43,29 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,
+    resetPasswordTokenExpiresIn: RESET_LINK_MINUTES * 60,
+    // Whoever knew the old password shouldn't stay signed in.
+    revokeSessionsOnPasswordReset: true,
+    // Left out when email can't be sent, so the endpoint reports that reset is
+    // unavailable instead of promising an email that never arrives.
+    ...(canSendEmail() && {
+      sendResetPassword: async ({ user, token }) => {
+        // Better Auth limits requests per IP; this stops many IPs from
+        // flooding one inbox. Skipped silently, because an error here would
+        // reveal that the account exists.
+        const { allowed } = await consumeRateLimit(`passwordReset:${user.id}`, RATE_RULES.passwordReset);
+        if (!allowed) return;
+        // Built from our own setting, never from the request's Host header.
+        const url = resetPasswordUrl(token, process.env.BETTER_AUTH_URL || "http://localhost:3000");
+        await sendEmail(resetPasswordEmail(user.email, url));
+      },
+    }),
+    // Any other reset links still in the inbox stop working too.
+    onPasswordReset: async ({ user }) => {
+      await prisma.verification.deleteMany({
+        where: { value: user.id, identifier: { startsWith: "reset-password:" } },
+      });
+    },
   },
   socialProviders: {
     google: {
@@ -104,6 +131,10 @@ export const auth = betterAuth({
     max: 100,
   },
   advanced: {
+    // Send emails after responding, so response time doesn't reveal whether
+    // an address has an account. Off Vercel, waitUntil does nothing and the
+    // promise finishes in the running server.
+    backgroundTasks: { handler: waitUntil },
     ipAddress: {
       // The header your host sets to the real client IP. Without it, a
       // multi-hop x-forwarded-for makes every client share one bucket.
