@@ -112,6 +112,11 @@ export default function SignInPage() {
                 onChange={(e) => setPassword(e.target.value)}
                 required
               />
+              <p className="text-right text-sm">
+                <Link href="/forgot-password" className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
+                  Forgot password?
+                </Link>
+              </p>
             </div>
             {error && (
               <p className="text-sm text-destructive">{error}</p>

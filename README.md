@@ -116,7 +116,7 @@ leetpro/
 ├── src/
 │   ├── app/
 │   │   ├── (app)/            # Authenticated pages: dashboard, calendar, problems, problem sets, settings
-│   │   ├── (auth)/           # Sign-in / sign-up
+│   │   ├── (auth)/           # Sign-in / sign-up / password reset
 │   │   └── api/              # Route handlers (attempts, problems, stats, study lists, auth)
 │   ├── components/           # App components + shadcn/ui primitives in ui/
 │   ├── lib/                  # Auth, Prisma client, scheduler, recall model, validation
@@ -231,6 +231,7 @@ This writes `dist/extension/` (load it unpacked to test) and `dist/leetpro-exten
 | `BETTER_AUTH_URL` | Yes | Public base URL of the app |
 | `NEXT_PUBLIC_APP_URL` | Yes | Base URL exposed to the client |
 | `LEETPRO_EXTENSION_IDS` | Production | Comma-separated Chrome extension IDs allowed to call the auth API. Development allows any extension when unset |
+| `RESEND_API_KEY` / `EMAIL_FROM` | Production | [Resend](https://resend.com) API key and a sender on a domain verified there, for password reset emails. When unset, `pnpm dev` prints the reset link in the server log and production reports reset as unavailable |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | No | Google OAuth |
 | `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | No | GitHub OAuth |
 | `DISCORD_CLIENT_ID` / `DISCORD_CLIENT_SECRET` | No | Discord OAuth |
@@ -318,7 +319,7 @@ erDiagram
 LeetPro is a standard Next.js app and runs on any Node host (Vercel, Railway, Fly.io, a container) with a managed PostgreSQL database.
 
 1. Provision PostgreSQL and set `DATABASE_URL`.
-2. Set `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `NEXT_PUBLIC_APP_URL`, and `LEETPRO_EXTENSION_IDS`.
+2. Set `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `NEXT_PUBLIC_APP_URL`, `LEETPRO_EXTENSION_IDS`, `RESEND_API_KEY`, and `EMAIL_FROM`.
 3. Apply migrations during release:
 
    ```bash
