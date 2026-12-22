@@ -233,6 +233,43 @@ export function pickNewProblems(
   return picks;
 }
 
+/**
+ * The next `count` new problems in the order the recommender would give them,
+ * one session at a time. Each pick is treated as solved with confidence before
+ * choosing the next, so the first one is always what Today suggests.
+ */
+export function queueNewProblems({
+  userProblems,
+  attempts,
+  candidates = CATALOG,
+  count,
+}: {
+  userProblems: UserProblemLike[];
+  attempts: AttemptLike[];
+  candidates?: CandidateProblem[];
+  count: number;
+}): NewPick[] {
+  const weakTopics = weakTopicMap(attempts);
+  const tracked = [...userProblems];
+  const queue: NewPick[] = [];
+  while (queue.length < count) {
+    const [pick] = pickNewProblems(candidates, tracked, weakTopics, 1);
+    if (!pick) break;
+    queue.push(pick);
+    tracked.push({
+      id: pick.problem.id,
+      status: "review",
+      totalAttempts: 1,
+      lastAttemptDate: null,
+      bestConfidence: 4,
+      nextReviewDate: null,
+      reviewInterval: 1,
+      problem: pick.problem,
+    });
+  }
+  return queue;
+}
+
 export function recommendNextAction({
   userProblems,
   attempts,

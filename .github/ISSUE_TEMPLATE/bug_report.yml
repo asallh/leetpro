@@ -18,6 +18,7 @@ body:
       description: The page or area where you saw the problem.
       options:
         - Dashboard
+        - Calendar
         - Problems list
         - Problem detail page
         - Problem sets / NeetCode map
