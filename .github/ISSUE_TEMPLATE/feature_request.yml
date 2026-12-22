@@ -15,6 +15,7 @@ body:
       label: Which part of the app?
       options:
         - Dashboard
+        - Calendar
         - Problems list
         - Problem detail page
         - Problem sets / NeetCode map

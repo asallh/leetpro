@@ -45,6 +45,7 @@ A spaced-repetition ledger for LeetCode and NeetCode practice. A Chrome extensio
 - **Recall estimates.** An exponential forgetting curve shows how well you probably still remember every problem, so fading ones stand out before they're due.
 - **Curated lists.** Track progress through Blind 75, Grind 75, and NeetCode 150.
 - **Today.** What to solve tonight, reviews due this week, progress through Blind 75, Grind 75 and NeetCode 150 with a projected finish date, and your weakest and strongest topics.
+- **Calendar.** Upcoming reviews on the day they come due, with a suggested new problem on lighter days for the next two weeks.
 - **Problems.** Every logged problem in one table, filterable by status and by topic. The Needs review filter shows everything due or fading.
 - **Editable history.** Edit any past attempt; the schedule is recomputed from a snapshot taken before that attempt.
 - **Extension popup stats.** See per-problem history right from the toolbar while you're on a problem page.
@@ -114,7 +115,7 @@ leetpro/
 │   └── seed.ts               # Seeds Blind 75, Grind 75, NeetCode 150
 ├── src/
 │   ├── app/
-│   │   ├── (app)/            # Authenticated pages: dashboard, problems, problem sets, settings
+│   │   ├── (app)/            # Authenticated pages: dashboard, calendar, problems, problem sets, settings
 │   │   ├── (auth)/           # Sign-in / sign-up
 │   │   └── api/              # Route handlers (attempts, problems, stats, study lists, auth)
 │   ├── components/           # App components + shadcn/ui primitives in ui/

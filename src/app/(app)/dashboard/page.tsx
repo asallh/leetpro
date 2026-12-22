@@ -1,5 +1,5 @@
 import { getRequiredSession } from "@/lib/auth-server";
-import { builtInListProblemIds, parsePreferredListId } from "@/lib/preferred-list";
+import { preferredCandidates } from "@/lib/preferred-candidates";
 import { prisma } from "@/lib/db";
 import { DifficultyBadge } from "@/components/difficulty-badge";
 import { ListRings } from "@/components/list-rings";
@@ -23,9 +23,7 @@ import {
   type Stage,
   type TopicStats,
 } from "@/lib/dashboard-mastery";
-import { recommendNextAction, type CandidateProblem } from "@/lib/recommendations";
-import { CATALOG_IDS, extraCandidates } from "@/lib/leetcode-list-import";
-import { CATALOG } from "@/lib/data/catalog";
+import { recommendNextAction } from "@/lib/recommendations";
 import { displayProblemTitle } from "@/lib/problem-identity";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
@@ -121,29 +119,7 @@ async function TodayContent() {
     }),
   ]);
 
-  let candidates: CandidateProblem[] | undefined;
-  const preferredRef = parsePreferredListId(user.preferredListId);
-  let preferredIds: number[] = [];
-  if (preferredRef?.kind === "builtin") {
-    preferredIds = builtInListProblemIds(preferredRef.key);
-  } else if (preferredRef?.kind === "custom") {
-    const preferred = await prisma.studyList.findUnique({
-      where: { id: preferredRef.id },
-    });
-    preferredIds = preferred?.problemIds ?? [];
-  }
-  if (preferredIds.length > 0) {
-    const idSet = new Set(preferredIds);
-    candidates = CATALOG.filter((p) => idSet.has(p.leetcodeId));
-    // Imported LeetCode lists can hold problems outside the catalog.
-    const outside = preferredIds.filter((id) => !CATALOG_IDS.has(id));
-    if (outside.length > 0) {
-      const extraRows = await prisma.problem.findMany({
-        where: { leetcodeId: { in: outside }, platform: "leetcode" },
-      });
-      candidates = [...candidates, ...extraCandidates(outside, extraRows)];
-    }
-  }
+  const candidates = await preferredCandidates(user.preferredListId);
 
   const rec = recommendNextAction({ userProblems, attempts: attempts90, candidates, now });
   const memory = buildMemory(userProblems, now);
@@ -349,9 +325,14 @@ async function TodayContent() {
 
         {/* This week */}
         <section aria-labelledby="week">
-          <h2 id="week" className="mb-1 text-xl font-semibold">
-            This week
-          </h2>
+          <div className="mb-1 flex items-baseline justify-between gap-4">
+            <h2 id="week" className="text-xl font-semibold">
+              This week
+            </h2>
+            <Link href="/calendar" className="text-sm font-medium text-primary hover:underline">
+              See the calendar
+            </Link>
+          </div>
           <p className="mb-4 text-sm text-muted-foreground">Reviews coming due each day.</p>
           <ol className="grid grid-cols-7 gap-1.5">
             {week.map((d) => {
