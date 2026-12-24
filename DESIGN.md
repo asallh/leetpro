@@ -60,7 +60,7 @@ One family, Mona Sans (GitHub's typeface, which the audience reads every day). D
 - **Early reviews:** a review an interview plan moved up is not fading, so it never gets the amber fill or highlight. It uses the raised card and says "Early review". The interview's day on the calendar carries a solid warm-ink "Interview" pill.
 - **Problems:** the upgraded spreadsheet. Filter pills (All, Needs review, Still learning, Mastered) with counts, then one table: problem, topic, stage, recall, last solved, tries, best, next review. Columns drop at `sm`/`md`/`lg`.
 - **Problem detail:** metadata line, the title as a display headline (highlighted when fading), one status sentence, then Open on LeetCode and Log attempt. One sheet holds the memory chart (estimated recall since the first attempt, each attempt resetting it to 100%, amber below the 70% line, dotted projection to the next review) with Stage, Recall now, Tries, Best confidence and Next review under it. Attempts follow as a timeline: date column, a rail with one dot per attempt coloured by result (also stated in words), and folded solutions.
-- **Lists:** one panel per list with a progress bar and an expandable checklist grouped by topic. The preferred list also has a row for the interview date, set in a dialog that previews the pace.
+- **Lists:** one panel per list with a progress bar and an expandable checklist grouped by topic. The preferred list also has a row for the interview date, set in a dialog that previews the pace. Custom lists keep their actions (edit, preferred, delete) in an options menu at the top right. Creating a list can set it as preferred, which reveals an optional interview date.
 
 ## Elevation & Shapes
 

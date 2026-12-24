@@ -1,6 +1,6 @@
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { dayIn } from "@/lib/interview-plan";
+import { hasPassed } from "@/lib/interview-plan";
 import { limitUser } from "@/lib/rate-limit";
 import { readJson } from "@/lib/request";
 import { interviewPlanSchema } from "@/lib/validations";
@@ -20,8 +20,7 @@ export async function PUT(request: Request) {
     return NextResponse.json({ error: "Enter a valid interview date." }, { status: 400 });
   }
   const { date, timeZone } = parsed.data;
-  // Both are yyyy-MM-dd, so they compare as text.
-  if (date < dayIn(timeZone, new Date())) {
+  if (hasPassed(date, timeZone, new Date())) {
     return NextResponse.json({ error: "That date has already passed." }, { status: 400 });
   }
 

@@ -17,8 +17,7 @@ import {
   CreateListButton,
   ImportListButton,
   SetPreferredButton,
-  DeleteListButton,
-  EditListProblems,
+  ListOptions,
 } from "./study-list-actions";
 
 type State = "solved" | "fading" | "tried" | "todo";
@@ -134,6 +133,11 @@ async function ListsContent() {
     },
   ];
 
+  const preferredName =
+    studyLists.find((l) => l.id === user.preferredListId)?.name ??
+    builtInLists.find((l) => builtInPreferredId(l.key) === user.preferredListId)?.name ??
+    null;
+
   return (
     <div className="space-y-10">
       <PageHeader
@@ -142,7 +146,11 @@ async function ListsContent() {
         action={
           <div className="flex flex-wrap gap-2">
             <ImportListButton />
-            <CreateListButton />
+            <CreateListButton
+              triedIds={[...stateById.keys()]}
+              preferredName={preferredName}
+              interviewDate={interviewDaysLeft != null && interviewDaysLeft >= 0 ? interviewDate : null}
+            />
           </div>
         }
       />
@@ -197,6 +205,12 @@ async function ListsContent() {
                     of {list.problemIds.length} solved
                   </span>
                 </p>
+                <ListOptions
+                  listId={list.id}
+                  listName={list.name}
+                  problemIds={list.problemIds}
+                  isPreferred={isPreferred}
+                />
               </div>
             </div>
 
@@ -237,7 +251,7 @@ async function ListsContent() {
 
             {list.problemIds.length === 0 && (
               <p className="mt-3 text-sm text-muted-foreground">
-                No problems yet. Edit this list to add LeetCode problem IDs.
+                No problems yet. Open the options menu and choose Edit problems to add some.
               </p>
             )}
 
@@ -299,10 +313,6 @@ async function ListsContent() {
               </details>
             )}
 
-            <div className="mt-4 flex items-center gap-3">
-              <EditListProblems listId={list.id} listName={list.name} initialIds={list.problemIds} />
-              <DeleteListButton listId={list.id} listName={list.name} />
-            </div>
           </section>
         );
       })}

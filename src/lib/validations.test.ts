@@ -84,3 +84,24 @@ describe("problemFiltersSchema", () => {
     expect(problemFiltersSchema.safeParse({ difficulty: "EASY" }).success).toBe(false);
   });
 });
+
+describe("createStudyListSchema", () => {
+  const interview = { date: "2027-01-08", timeZone: "America/New_York" };
+
+  it("creates a plain list by default and leaves the interview date alone", () => {
+    const parsed = createStudyListSchema.parse({ name: "Trees" });
+    expect(parsed.preferred).toBe(false);
+    expect(parsed.interview).toBeUndefined();
+  });
+
+  it("takes a preferred list with a date, or null to clear one", () => {
+    expect(createStudyListSchema.parse({ name: "Trees", preferred: true, interview }).interview).toEqual(interview);
+    expect(createStudyListSchema.parse({ name: "Trees", preferred: true, interview: null }).interview).toBeNull();
+  });
+
+  it("rejects a date on a list that isn't preferred, and a date that doesn't exist", () => {
+    expect(createStudyListSchema.safeParse({ name: "Trees", interview }).success).toBe(false);
+    const bad = { ...interview, date: "2027-02-30" };
+    expect(createStudyListSchema.safeParse({ name: "Trees", preferred: true, interview: bad }).success).toBe(false);
+  });
+});

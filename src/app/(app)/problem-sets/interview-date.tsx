@@ -21,7 +21,7 @@ import {
   reachable,
 } from "@/lib/interview-plan";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 
 function inDays(n: number) {
   return n === 0 ? "today" : n === 1 ? "tomorrow" : `in ${n} days`;
@@ -38,6 +38,66 @@ function preview(untried: number, daysLeft: number): string {
   return reach < untried
     ? `${MAX_NEW_PER_DAY} new problems a day plus reviews. You'll reach about ${reach} of the ${untried} left, spread across topics. ${tail}`
     : `About ${newPerDay(untried, daysLeft)} new a day plus reviews, which covers the ${untried} left. ${tail}`;
+}
+
+export function browserTimeZone() {
+  return Intl.DateTimeFormat().resolvedOptions().timeZone;
+}
+
+/** Days from `today` to a picked date, or null while nothing is picked. */
+export function daysTo(today: string, value: string): number | null {
+  return today && value ? daysBetween(today, value) : null;
+}
+
+/** The date input with a live line on what that date means for the pace. */
+export function InterviewDateField({
+  label,
+  value,
+  onChange,
+  today,
+  untried,
+  required,
+  hint,
+}: {
+  label: string;
+  /** yyyy-MM-dd, or empty. */
+  value: string;
+  onChange: (value: string) => void;
+  /** Today on the user's calendar, yyyy-MM-dd. */
+  today: string;
+  /** Problems on the list not tried yet; null when the list is still empty. */
+  untried: number | null;
+  required?: boolean;
+  /** Shown until a date is picked. */
+  hint?: string;
+}) {
+  const id = useId();
+  const left = daysTo(today, value);
+  const text =
+    left == null
+      ? hint
+      : untried == null && left >= 0
+        ? "Pick some problems to see the daily pace."
+        : preview(untried ?? 0, left);
+  return (
+    <div className="space-y-2">
+      <Label htmlFor={id}>{label}</Label>
+      <Input
+        id={id}
+        type="date"
+        required={required}
+        min={today}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        aria-invalid={left != null && left < 0 ? true : undefined}
+        aria-describedby={`${id}-pace`}
+        className="h-10 [color-scheme:dark]"
+      />
+      <p id={`${id}-pace`} className="text-sm text-muted-foreground" aria-live="polite">
+        {text}
+      </p>
+    </div>
+  );
 }
 
 /** The interview date on the preferred list: shows it, sets it, changes it, removes it. */
@@ -62,7 +122,7 @@ export function InterviewDate({
   const upcoming = date != null && daysLeft != null && daysLeft >= 0;
 
   function openDialog() {
-    setToday(dayIn(Intl.DateTimeFormat().resolvedOptions().timeZone, new Date()));
+    setToday(dayIn(browserTimeZone(), new Date()));
     setValue(upcoming ? date : "");
     setError(null);
     setOpen(true);
@@ -90,10 +150,10 @@ export function InterviewDate({
     send({
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ date: value, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }),
+      body: JSON.stringify({ date: value, timeZone: browserTimeZone() }),
     });
 
-  const left = value && today ? daysBetween(today, value) : null;
+  const left = daysTo(today, value);
 
   return (
     <div className="mt-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t pt-4">
@@ -128,21 +188,7 @@ export function InterviewDate({
               if (left != null && left >= 0) save();
             }}
           >
-            <div className="space-y-2">
-              <Label htmlFor="interview-date">Date</Label>
-              <Input
-                id="interview-date"
-                type="date"
-                required
-                min={today}
-                value={value}
-                onChange={(e) => setValue(e.target.value)}
-                className="h-10 [color-scheme:dark]"
-              />
-            </div>
-            <p className="min-h-10 text-sm text-muted-foreground" aria-live="polite">
-              {left != null && preview(untried, left)}
-            </p>
+            <InterviewDateField label="Date" value={value} onChange={setValue} today={today} untried={untried} required />
             {error && (
               <p role="alert" className="text-sm text-destructive">
                 {error}

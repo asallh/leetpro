@@ -53,22 +53,31 @@ export const updateAttemptSchema = z.object({
   language: z.string().max(40).nullable().optional(),
 });
 
-export const createStudyListSchema = z.object({
-  name: z.string().min(1).max(200),
-  description: z.string().max(1000).optional(),
-  problemIds: z.array(z.number().int().positive()).max(500).default([]),
+/** PUT /api/interview-plan. Whether the date is still ahead depends on the time zone, so the route checks that. */
+export const interviewPlanSchema = z.object({
+  date: z.iso.date(),
+  timeZone: z.string().min(1).max(100).refine(isTimeZone, "Unknown time zone"),
 });
+
+export const createStudyListSchema = z
+  .object({
+    name: z.string().min(1).max(200),
+    description: z.string().max(1000).optional(),
+    problemIds: z.array(z.number().int().positive()).max(500).default([]),
+    /** Make the new list the preferred one. */
+    preferred: z.boolean().default(false),
+    /** The interview it's for. Null clears a date already set; left out, the date stays as it is. */
+    interview: interviewPlanSchema.nullable().optional(),
+  })
+  .refine((d) => d.preferred || d.interview === undefined, {
+    message: "An interview date needs the list to be preferred",
+    path: ["interview"],
+  });
 
 export const updateStudyListSchema = z.object({
   name: z.string().min(1).max(200).optional(),
   description: z.string().max(1000).nullable().optional(),
   problemIds: z.array(z.number().int().positive()).max(500).optional(),
-});
-
-/** PUT /api/interview-plan. Whether the date is still ahead depends on the time zone, so the route checks that. */
-export const interviewPlanSchema = z.object({
-  date: z.iso.date(),
-  timeZone: z.string().min(1).max(100).refine(isTimeZone, "Unknown time zone"),
 });
 
 /** Query filters for GET /api/problems. */

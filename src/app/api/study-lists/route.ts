@@ -1,5 +1,6 @@
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { hasPassed } from "@/lib/interview-plan";
 import { limitUser } from "@/lib/rate-limit";
 import { readJson } from "@/lib/request";
 import { createStudyListSchema } from "@/lib/validations";
@@ -41,6 +42,12 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
   }
 
+  const { name, description, problemIds, preferred, interview } = parsed.data;
+  if (interview && hasPassed(interview.date, interview.timeZone, new Date())) {
+    return NextResponse.json({ error: "That date has already passed." }, { status: 400 });
+  }
+
+  const userId = session.user.id;
   const count = await prisma.studyList.count({
     where: { userId: session.user.id },
   });
@@ -51,13 +58,21 @@ export async function POST(request: Request) {
     );
   }
 
-  const list = await prisma.studyList.create({
-    data: {
-      userId: session.user.id,
-      name: parsed.data.name,
-      description: parsed.data.description,
-      problemIds: parsed.data.problemIds,
-    },
+  const list = await prisma.$transaction(async (tx) => {
+    const created = await tx.studyList.create({ data: { userId, name, description, problemIds } });
+    if (preferred) {
+      await tx.user.update({
+        where: { id: userId },
+        data: {
+          preferredListId: created.id,
+          ...(interview !== undefined && {
+            interviewDate: interview && new Date(interview.date),
+            interviewTimeZone: interview && interview.timeZone,
+          }),
+        },
+      });
+    }
+    return created;
   });
 
   return NextResponse.json(list, { status: 201 });

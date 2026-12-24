@@ -88,6 +88,12 @@ export function daysBetween(from: string, to: string): number {
   return Math.round((Date.parse(to) - Date.parse(from)) / DAY_MS);
 }
 
+/** Whether a yyyy-MM-dd day is already over in a time zone. */
+export function hasPassed(date: string, timeZone: string, now: Date): boolean {
+  // Both are yyyy-MM-dd, so they compare as text.
+  return date < dayIn(timeZone, now);
+}
+
 /** The plan in force now, or null without a date, without a list, or once the day has passed. */
 export function buildInterviewPlan({
   interviewDate,
