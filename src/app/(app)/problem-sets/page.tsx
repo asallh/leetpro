@@ -12,8 +12,9 @@ import { estimateRecall, isFading } from "@/lib/recall";
 import { cn } from "@/lib/utils";
 import { Suspense } from "react";
 import Loading from "../loading";
-import { InterviewDate } from "./interview-date";
+import { InterviewPill } from "./interview-date";
 import {
+  AddProblemsButton,
   CreateListButton,
   ImportListButton,
   SetPreferredButton,
@@ -75,13 +76,9 @@ async function ListsContent() {
   const interviewDaysLeft = interviewDate
     ? daysBetween(dayIn(user.interviewTimeZone ?? "UTC", now), interviewDate)
     : null;
-  const interviewFor = (ids: number[]) => (
-    <InterviewDate
-      date={interviewDate}
-      daysLeft={interviewDaysLeft}
-      untried={ids.filter((id) => stateOf(id) === "todo").length}
-    />
-  );
+  const upcomingInterview = interviewDaysLeft != null && interviewDaysLeft >= 0 ? interviewDate : null;
+  const untriedIn = (ids: number[]) =>
+    ids.length === 0 ? null : ids.filter((id) => stateOf(id) === "todo").length;
 
   const catalogById = new Map(CATALOG.map((p) => [p.leetcodeId, p]));
 
@@ -149,7 +146,7 @@ async function ListsContent() {
             <CreateListButton
               triedIds={[...stateById.keys()]}
               preferredName={preferredName}
-              interviewDate={interviewDaysLeft != null && interviewDaysLeft >= 0 ? interviewDate : null}
+              interviewDate={upcomingInterview}
             />
           </div>
         }
@@ -192,6 +189,15 @@ async function ListsContent() {
                     {list.name}
                   </h2>
                   <SetPreferredButton listId={list.id} isPreferred={isPreferred} />
+                  <InterviewPill
+                    listId={list.id}
+                    listName={list.name}
+                    isPreferred={isPreferred}
+                    preferredName={preferredName}
+                    date={interviewDate}
+                    daysLeft={interviewDaysLeft}
+                    untried={untriedIn(list.problemIds)}
+                  />
                 </div>
                 {list.description && (
                   <p className="mt-1 text-muted-foreground">{list.description}</p>
@@ -210,108 +216,103 @@ async function ListsContent() {
                   listName={list.name}
                   problemIds={list.problemIds}
                   isPreferred={isPreferred}
+                  preferredName={preferredName}
+                  interviewDate={upcomingInterview}
+                  untried={untriedIn(list.problemIds)}
                 />
               </div>
             </div>
 
-            {list.problemIds.length > 0 && (
-              <>
-                <div
-                  className="mt-4 flex h-3 overflow-hidden rounded-full bg-secondary"
-                  role="img"
-                  aria-label={`${solved} of ${list.problemIds.length} solved, ${tried} more tried`}
-                >
-                  <span
-                    className="bg-remembered"
-                    style={{
-                      width: `${(solved / list.problemIds.length) * 100}%`,
-                    }}
-                  />
-                  <span
-                    className="bg-remembered/30"
-                    style={{
-                      width: `${(tried / list.problemIds.length) * 100}%`,
-                    }}
-                  />
+            <div
+              className="mt-4 flex h-3 overflow-hidden rounded-full bg-secondary"
+              role="img"
+              aria-label={`${solved} of ${list.problemIds.length} solved, ${tried} more tried`}
+            >
+              <span
+                className="bg-remembered"
+                style={{
+                  width: `${(solved / (list.problemIds.length || 1)) * 100}%`,
+                }}
+              />
+              <span
+                className="bg-remembered/30"
+                style={{
+                  width: `${(tried / (list.problemIds.length || 1)) * 100}%`,
+                }}
+              />
+            </div>
+            <p className="mt-2 text-sm text-muted-foreground">
+              {tried > 0 && `${tried} tried but not solved yet. `}
+              {fading > 0 && (
+                <>
+                  <span className="highlight font-medium text-foreground">
+                    {fading} solved {fading === 1 ? "problem is" : "problems are"}{" "}
+                    fading
+                  </span>
+                  .
+                </>
+              )}
+            </p>
+
+            <details className="group mt-6">
+              <summary className="inline-flex cursor-pointer list-none items-center gap-2 rounded-lg text-sm font-semibold text-primary hover:underline [&::-webkit-details-marker]:hidden">
+                <span className="group-open:hidden">View {list.problemIds.length} {list.problemIds.length === 1 ? "problem" : "problems"}</span>
+                <span className="hidden group-open:inline">Hide problems</span>
+              </summary>
+              {list.problemIds.length === 0 && (
+                <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+                  <AddProblemsButton listId={list.id} listName={list.name} />
+                  <p className="text-sm text-muted-foreground">No problems on this list yet.</p>
                 </div>
-                <p className="mt-2 text-sm text-muted-foreground">
-                  {tried > 0 && `${tried} tried but not solved yet. `}
-                  {fading > 0 && (
-                    <>
-                      <span className="highlight font-medium text-foreground">
-                        {fading} solved {fading === 1 ? "problem is" : "problems are"}{" "}
-                        fading
-                      </span>
-                      .
-                    </>
-                  )}
-                </p>
-              </>
-            )}
-
-            {list.problemIds.length === 0 && (
-              <p className="mt-3 text-sm text-muted-foreground">
-                No problems yet. Open the options menu and choose Edit problems to add some.
-              </p>
-            )}
-
-            {isPreferred && list.problemIds.length > 0 && interviewFor(list.problemIds)}
-
-            {topicGroups.size > 0 && (
-              <details className="group mt-6">
-                <summary className="inline-flex cursor-pointer list-none items-center gap-2 rounded-lg text-sm font-semibold text-primary hover:underline [&::-webkit-details-marker]:hidden">
-                  <span className="group-open:hidden">Show problems by topic</span>
-                  <span className="hidden group-open:inline">Hide problems</span>
-                </summary>
-                <div className="mt-5 grid gap-x-10 gap-y-8 md:grid-cols-2">
-                  {[...topicGroups.entries()].map(([topic, problems]) => {
-                    const done = problems.filter((p) =>
-                      ["solved", "fading"].includes(stateOf(p.leetcodeId))
-                    ).length;
-                    return (
-                      <div key={topic}>
-                        <h3 className="flex items-baseline justify-between gap-3 border-b pb-2">
-                          <span className="font-semibold">{topic}</span>
-                          <span className="num text-sm text-muted-foreground">
-                            {done} of {problems.length}
-                          </span>
-                        </h3>
-                        <ul className="mt-2 space-y-1">
-                          {problems.map((p) => {
-                            const st = stateOf(p.leetcodeId);
-                            return (
-                              <li
-                                key={p.leetcodeId}
-                                className="flex items-center gap-3 py-1 text-[0.9375rem]"
+              )}
+              <div className="mt-5 grid gap-x-10 gap-y-8 md:grid-cols-2">
+                {[...topicGroups.entries()].map(([topic, problems]) => {
+                  const done = problems.filter((p) =>
+                    ["solved", "fading"].includes(stateOf(p.leetcodeId))
+                  ).length;
+                  return (
+                    <div key={topic}>
+                      <h3 className="flex items-baseline justify-between gap-3 border-b pb-2">
+                        <span className="font-semibold">{topic}</span>
+                        <span className="num text-sm text-muted-foreground">
+                          {done} of {problems.length}
+                        </span>
+                      </h3>
+                      <ul className="mt-2 space-y-1">
+                        {problems.map((p) => {
+                          const st = stateOf(p.leetcodeId);
+                          return (
+                            <li
+                              key={p.leetcodeId}
+                              className="flex items-center gap-3 py-1 text-[0.9375rem]"
+                            >
+                              <StateDot state={st} />
+                              <a
+                                href={p.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className={cn(
+                                  "min-w-0 flex-1 truncate hover:underline",
+                                  st === "todo" && "text-muted-foreground"
+                                )}
                               >
-                                <StateDot state={st} />
-                                <a
-                                  href={p.url}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className={cn(
-                                    "min-w-0 flex-1 truncate hover:underline",
-                                    st === "todo" && "text-muted-foreground"
-                                  )}
-                                >
-                                  <span className={st === "fading" ? "highlight" : undefined}>
-                                    {p.title}
-                                  </span>
-                                </a>
-                                <DifficultyBadge
-                                  difficulty={p.difficulty}
-                                  className="shrink-0 text-xs"
-                                />
-                              </li>
-                            );
-                          })}
-                        </ul>
-                      </div>
-                    );
-                  })}
-                </div>
-              </details>
-            )}
+                                <span className={st === "fading" ? "highlight" : undefined}>
+                                  {p.title}
+                                </span>
+                              </a>
+                              <DifficultyBadge
+                                difficulty={p.difficulty}
+                                className="shrink-0 text-xs"
+                              />
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  );
+                })}
+              </div>
+            </details>
 
           </section>
         );
@@ -349,6 +350,15 @@ async function ListsContent() {
                     {list.name}
                   </h2>
                   <SetPreferredButton listId={preferredId} isPreferred={isPreferred} />
+                  <InterviewPill
+                    listId={preferredId}
+                    listName={list.name}
+                    isPreferred={isPreferred}
+                    preferredName={preferredName}
+                    date={interviewDate}
+                    daysLeft={interviewDaysLeft}
+                    untried={untriedIn(list.ids)}
+                  />
                 </div>
                 <p className="mt-1 text-muted-foreground">{list.about}</p>
               </div>
@@ -377,12 +387,10 @@ async function ListsContent() {
               )}
             </p>
 
-            {isPreferred && interviewFor(list.ids)}
-
             {groups.size > 0 && (
               <details className="group mt-6">
                 <summary className="inline-flex cursor-pointer list-none items-center gap-2 rounded-lg text-sm font-semibold text-primary hover:underline [&::-webkit-details-marker]:hidden">
-                  <span className="group-open:hidden">Show problems by topic</span>
+                  <span className="group-open:hidden">View {list.ids.length} problems</span>
                   <span className="hidden group-open:inline">Hide problems</span>
                 </summary>
                 <div className="mt-5 grid gap-x-10 gap-y-8 md:grid-cols-2">

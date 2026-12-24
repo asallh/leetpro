@@ -59,6 +59,11 @@ export const interviewPlanSchema = z.object({
   timeZone: z.string().min(1).max(100).refine(isTimeZone, "Unknown time zone"),
 });
 
+/** PUT /api/interview-plan. With a list, that list also becomes the preferred one. */
+export const setInterviewSchema = interviewPlanSchema.extend({
+  listId: z.string().min(1).max(200).optional(),
+});
+
 export const createStudyListSchema = z
   .object({
     name: z.string().min(1).max(200),

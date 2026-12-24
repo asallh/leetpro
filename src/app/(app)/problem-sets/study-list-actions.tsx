@@ -25,12 +25,13 @@ import {
 } from "@/components/ui/select";
 import { dayIn } from "@/lib/interview-plan";
 import { cn } from "@/lib/utils";
-import { ListChecks, MoreHorizontal, SearchIcon, Star, StarOff, Trash2 } from "lucide-react";
+import { CalendarDays, ListChecks, MoreHorizontal, SearchIcon, Star, StarOff, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useTransition } from "react";
-import { InterviewDateField, browserTimeZone, daysTo } from "./interview-date";
+import { useId, useMemo, useState, useTransition } from "react";
+import { InterviewDateDialog, InterviewDateField, browserTimeZone, daysTo } from "./interview-date";
 
 const ALL_TOPICS = [...new Set(CATALOG.flatMap((p) => p.topics))].sort();
+const CATALOG_IDS = new Set(CATALOG.map((p) => p.leetcodeId));
 const DIFFICULTIES = ["easy", "medium", "hard"] as const;
 type Difficulty = (typeof DIFFICULTIES)[number];
 
@@ -66,6 +67,7 @@ export function CreateListButton({
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const trainId = useId();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [selected, setSelected] = useState<Set<number>>(new Set());
@@ -96,11 +98,22 @@ export function CreateListButton({
     setDescription("");
     setSelected(new Set());
     setPreferred(false);
-    // One interview at a time, so start from the date already set.
-    setDate(interviewDate ?? "");
+    setDate("");
     setToday(dayIn(browserTimeZone(), new Date()));
     setError(null);
     setOpen(true);
+  }
+
+  function togglePreferred(on: boolean) {
+    setPreferred(on);
+    // One interview at a time, so start from the date already set.
+    setDate(on ? (interviewDate ?? "") : "");
+  }
+
+  /** The date belongs to the preferred list, so picking one sets that too. */
+  function pickDate(value: string) {
+    setDate(value);
+    if (value) setPreferred(true);
   }
 
   function handleCreate() {
@@ -140,7 +153,7 @@ export function CreateListButton({
         + New list
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="flex max-h-[85vh] flex-col sm:max-w-2xl">
+        <DialogContent className="flex max-h-[90vh] flex-col overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>New study list</DialogTitle>
           </DialogHeader>
@@ -163,48 +176,54 @@ export function CreateListButton({
             />
           </div>
 
-          <ProblemPicker selected={selected} onToggle={toggle} />
+          <ProblemPicker selected={selected} onToggle={toggle} className="min-h-56" />
 
-          <div className={cn("rounded-lg border transition-colors", preferred && "bg-background")}>
-            <label className="flex cursor-pointer items-start gap-3 px-3 py-2.5">
-              <input
-                type="checkbox"
-                checked={preferred}
-                onChange={(e) => setPreferred(e.target.checked)}
-                className="mt-0.5 size-4 shrink-0 accent-primary"
-              />
-              <span>
-                <span className="font-medium">Set as preferred</span>
-                <span className="block text-muted-foreground">
-                  Today picks new problems from this list{preferredName ? ` instead of ${preferredName}` : ""}.
-                </span>
-              </span>
-            </label>
-            {preferred && (
-              <div className="border-t px-3 py-3 sm:pl-10">
-                <InterviewDateField
-                  label="Interview date (optional)"
-                  value={date}
-                  onChange={setDate}
-                  today={today}
-                  untried={selected.size === 0 ? null : untried}
-                  hint="Add one and LeetPro plans every day until then."
+          {/* Full-bleed band, so it reads as its own step and not as the end of the problem list. */}
+          <section aria-labelledby={trainId} className="-mx-4 -mb-4 border-t bg-surface-raised px-4 py-5">
+            <h3 id={trainId} className="text-base font-semibold">
+              Training for an interview?
+            </h3>
+            <div className="mt-3 grid gap-x-8 gap-y-5 sm:grid-cols-2">
+              <label className="flex cursor-pointer items-start gap-3">
+                <input
+                  type="checkbox"
+                  checked={preferred}
+                  onChange={(e) => togglePreferred(e.target.checked)}
+                  className="mt-0.5 size-4 shrink-0 accent-primary"
                 />
-              </div>
+                <span>
+                  <span className="font-medium">Set as preferred</span>
+                  <span className="mt-1 block text-muted-foreground">
+                    Today picks new problems from this list{preferredName ? ` instead of ${preferredName}` : ""}.
+                  </span>
+                </span>
+              </label>
+              <InterviewDateField
+                label="Interview date (optional)"
+                value={date}
+                onChange={pickDate}
+                today={today}
+                untried={selected.size === 0 ? null : untried}
+                hint={
+                  preferred && interviewDate
+                    ? "Left empty, this removes the interview date you have now."
+                    : "LeetPro plans every day until then. Picking a date also sets the list as preferred."
+                }
+              />
+            </div>
+            {error && (
+              <p role="alert" className="mt-4 text-sm text-destructive">
+                {error}
+              </p>
             )}
-          </div>
-
-          {error && (
-            <p role="alert" className="text-sm text-destructive">
-              {error}
-            </p>
-          )}
+          </section>
 
           <DialogFooter>
-            <div className="flex w-full items-center justify-between">
+            <div className="flex w-full items-center justify-between gap-4">
               <span className="text-sm text-muted-foreground">
-                {selected.size}{" "}
-                {selected.size === 1 ? "problem" : "problems"} selected
+                {selected.size === 0
+                  ? "No problems selected. You can add them later."
+                  : `${selected.size} ${selected.size === 1 ? "problem" : "problems"} selected`}
               </span>
               <Button
                 disabled={!canCreate || pending}
@@ -343,13 +362,22 @@ export function ListOptions({
   listName,
   problemIds,
   isPreferred,
+  preferredName,
+  interviewDate,
+  untried,
 }: {
   listId: string;
   listName: string;
   problemIds: number[];
   isPreferred: boolean;
+  /** The preferred list right now, if any. */
+  preferredName: string | null;
+  /** The interview date already set, if it's still ahead (yyyy-MM-dd). */
+  interviewDate: string | null;
+  /** Problems on the list not tried yet; null when the list is empty. */
+  untried: number | null;
 }) {
-  const [dialog, setDialog] = useState<"edit" | "delete" | null>(null);
+  const [dialog, setDialog] = useState<"edit" | "interview" | "delete" | null>(null);
   const { toggle, pending } = useTogglePreferred(listId, isPreferred);
   const close = () => setDialog(null);
 
@@ -371,6 +399,10 @@ export function ListOptions({
             {isPreferred ? <StarOff /> : <Star />}
             {isPreferred ? "Remove as preferred" : "Set as preferred"}
           </DropdownMenuItem>
+          <DropdownMenuItem className={MENU_ITEM} onClick={() => setDialog("interview")}>
+            <CalendarDays />
+            {isPreferred && interviewDate ? "Change interview date" : "Set interview date"}
+          </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem className={MENU_ITEM} variant="destructive" onClick={() => setDialog("delete")}>
             <Trash2 />
@@ -384,9 +416,36 @@ export function ListOptions({
           <EditProblems listId={listId} listName={listName} initialIds={problemIds} onDone={close} />
         </DialogContent>
       </Dialog>
+      <InterviewDateDialog
+        listId={listId}
+        listName={listName}
+        isPreferred={isPreferred}
+        preferredName={preferredName}
+        date={interviewDate}
+        untried={untried}
+        open={dialog === "interview"}
+        onOpenChange={(open) => !open && close()}
+      />
       <Dialog open={dialog === "delete"} onOpenChange={(open) => !open && close()}>
         <DialogContent className="sm:max-w-sm">
           <DeleteList listId={listId} listName={listName} onDone={close} />
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
+/** On an empty list: opens the picker straight from the card. */
+export function AddProblemsButton({ listId, listName }: { listId: string; listName: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button variant="outline" size="lg" className="px-4" onClick={() => setOpen(true)}>
+        Add problems
+      </Button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="flex max-h-[85vh] flex-col sm:max-w-2xl">
+          <EditProblems listId={listId} listName={listName} initialIds={[]} onDone={() => setOpen(false)} />
         </DialogContent>
       </Dialog>
     </>
@@ -452,7 +511,7 @@ function EditProblems({
         </p>
       )}
       <DialogFooter>
-        <div className="flex w-full items-center justify-between">
+        <div className="flex w-full items-center justify-between gap-4">
           <span className="text-sm text-muted-foreground">
             {selected.size} {selected.size === 1 ? "problem" : "problems"} selected
           </span>
@@ -563,17 +622,23 @@ export function SetPreferredButton({
 function ProblemPicker({
   selected,
   onToggle,
+  className,
 }: {
   selected: Set<number>;
   onToggle: (id: number) => void;
+  className?: string;
 }) {
   const [search, setSearch] = useState("");
   const [topic, setTopic] = useState("");
   const [difficulty, setDifficulty] = useState<Difficulty | "">("");
+  const [onlySelected, setOnlySelected] = useState(false);
+  // Imported lists can hold problems the picker doesn't have.
+  const outsideCatalog = [...selected].filter((id) => !CATALOG_IDS.has(id)).length;
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase();
     return CATALOG.filter((p) => {
+      if (onlySelected && !selected.has(p.leetcodeId)) return false;
       if (
         q &&
         !p.title.toLowerCase().includes(q) &&
@@ -584,10 +649,10 @@ function ProblemPicker({
       if (difficulty && p.difficulty !== difficulty) return false;
       return true;
     }).sort((a, b) => a.title.localeCompare(b.title));
-  }, [search, topic, difficulty]);
+  }, [search, topic, difficulty, onlySelected, selected]);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-2">
+    <div className={cn("flex min-h-0 flex-1 flex-col gap-2", className)}>
       <div className="relative">
         <SearchIcon className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
         <input
@@ -630,13 +695,28 @@ function ProblemPicker({
           </button>
         ))}
 
-        {(search || topic || difficulty) && (
+        <button
+          type="button"
+          aria-pressed={onlySelected}
+          onClick={() => setOnlySelected(!onlySelected)}
+          className={cn(
+            "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+            onlySelected
+              ? "border-foreground/40 bg-surface-raised text-foreground"
+              : "border-border text-muted-foreground hover:border-foreground/20 hover:text-foreground"
+          )}
+        >
+          Selected
+        </button>
+
+        {(search || topic || difficulty || onlySelected) && (
           <button
             type="button"
             onClick={() => {
               setSearch("");
               setTopic("");
               setDifficulty("");
+              setOnlySelected(false);
             }}
             className="text-xs text-muted-foreground hover:text-foreground"
           >
@@ -648,7 +728,9 @@ function ProblemPicker({
       <div className="flex-1 overflow-y-auto rounded-lg border border-border">
         {filtered.length === 0 ? (
           <p className="p-6 text-center text-sm text-muted-foreground">
-            No problems match your search.
+            {onlySelected && selected.size === outsideCatalog
+              ? "Nothing selected yet."
+              : "No problems match your search."}
           </p>
         ) : (
           <div className="divide-y divide-border">
@@ -715,7 +797,10 @@ function ProblemPicker({
 
       {filtered.length < CATALOG.length && (
         <p className="text-xs text-muted-foreground">
-          Showing {filtered.length} of {CATALOG.length}
+          Showing {filtered.length} of {CATALOG.length}.
+          {onlySelected &&
+            outsideCatalog > 0 &&
+            ` ${outsideCatalog} imported ${outsideCatalog === 1 ? "problem isn't" : "problems aren't"} listed here but will stay on the list.`}
         </p>
       )}
     </div>

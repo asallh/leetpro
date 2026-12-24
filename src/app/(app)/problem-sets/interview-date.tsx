@@ -16,10 +16,12 @@ import {
   TAPER_DAYS,
   dayIn,
   daysBetween,
-  interviewDayLabel,
   newPerDay,
   reachable,
 } from "@/lib/interview-plan";
+import { cn } from "@/lib/utils";
+import { format, parseISO } from "date-fns";
+import { CalendarDays } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 
@@ -77,7 +79,7 @@ export function InterviewDateField({
     left == null
       ? hint
       : untried == null && left >= 0
-        ? "Pick some problems to see the daily pace."
+        ? "Add some problems to see the daily pace."
         : preview(untried ?? 0, left);
   return (
     <div className="space-y-2">
@@ -100,33 +102,42 @@ export function InterviewDateField({
   );
 }
 
-/** The interview date on the preferred list: shows it, sets it, changes it, removes it. */
-export function InterviewDate({
-  date,
-  daysLeft,
-  untried,
-}: {
-  /** yyyy-MM-dd, or null when none is set. */
+/** Sets, changes or removes the interview date for one list. */
+export function InterviewDateDialog({
+  open,
+  onOpenChange,
+  ...form
+}: { open: boolean; onOpenChange: (open: boolean) => void } & Omit<FormProps, "onDone">) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-md">
+        <InterviewDateForm {...form} onDone={() => onOpenChange(false)} />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+type FormProps = {
+  listId: string;
+  listName: string;
+  isPreferred: boolean;
+  /** The preferred list right now, if any. */
+  preferredName: string | null;
+  /** The interview date still ahead (yyyy-MM-dd), or null. */
   date: string | null;
-  /** Negative once the interview has passed; null without a date. */
-  daysLeft: number | null;
-  /** Problems on the list not tried yet. */
-  untried: number;
-}) {
+  /** Problems on the list not tried yet; null when the list is empty. */
+  untried: number | null;
+  onDone: () => void;
+};
+
+/** Mounted each time the dialog opens, so it always starts from the saved date. */
+function InterviewDateForm({ listId, listName, isPreferred, preferredName, date, untried, onDone }: FormProps) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
-  const [value, setValue] = useState("");
-  const [today, setToday] = useState("");
+  const [value, setValue] = useState(date ?? "");
+  const [today] = useState(() => dayIn(browserTimeZone(), new Date()));
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-  const upcoming = date != null && daysLeft != null && daysLeft >= 0;
-
-  function openDialog() {
-    setToday(dayIn(browserTimeZone(), new Date()));
-    setValue(upcoming ? date : "");
-    setError(null);
-    setOpen(true);
-  }
+  const left = daysTo(today, value);
 
   function send(init: RequestInit) {
     setError(null);
@@ -138,7 +149,7 @@ export function InterviewDate({
           setError(typeof body?.error === "string" ? body.error : "Couldn't save. Try again.");
           return;
         }
-        setOpen(false);
+        onDone();
         router.refresh();
       } catch {
         setError("Couldn't reach LeetPro. Check your connection and try again.");
@@ -146,67 +157,86 @@ export function InterviewDate({
     });
   }
 
-  const save = () =>
-    send({
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ date: value, timeZone: browserTimeZone() }),
-    });
+  return (
+    <>
+      <DialogHeader>
+        <DialogTitle>Interview date</DialogTitle>
+        <DialogDescription>
+          Reviews of {listName} come sooner as the day gets close, and new problems are paced to fit.
+          {!isPreferred &&
+            ` Saving makes it your preferred list${preferredName ? ` instead of ${preferredName}` : ""}.`}
+        </DialogDescription>
+      </DialogHeader>
+      <form
+        className="space-y-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (left == null || left < 0) return;
+          send({
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ date: value, timeZone: browserTimeZone(), listId }),
+          });
+        }}
+      >
+        <InterviewDateField label="Date" value={value} onChange={setValue} today={today} untried={untried} required />
+        {error && (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        )}
+        <DialogFooter>
+          {isPreferred && date && (
+            <Button type="button" variant="ghost" disabled={pending} onClick={() => send({ method: "DELETE" })}>
+              Remove date
+            </Button>
+          )}
+          <Button type="submit" disabled={pending || left == null || left < 0}>
+            {pending ? "Saving..." : "Save date"}
+          </Button>
+        </DialogFooter>
+      </form>
+    </>
+  );
+}
 
-  const left = daysTo(today, value);
+/**
+ * The interview pill beside a list's name, in the same place on every list. The
+ * preferred list's pill states the date; the rest offer to set one. Either opens the dialog.
+ */
+export function InterviewPill({
+  date,
+  daysLeft,
+  ...list
+}: Omit<FormProps, "onDone"> & {
+  /** Negative once the interview has passed; null without a date. */
+  daysLeft: number | null;
+}) {
+  const [open, setOpen] = useState(false);
+  const upcoming = daysLeft != null && daysLeft >= 0 ? date : null;
+  const booked = list.isPreferred ? upcoming : null;
 
   return (
-    <div className="mt-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t pt-4">
-      <p className="text-[0.9375rem] text-muted-foreground">
-        {upcoming ? (
-          <>
-            <span className="font-semibold text-foreground">Interview {inDays(daysLeft)}</span>, on{" "}
-            {interviewDayLabel(date)}. Today and Calendar are training you for it.
-          </>
-        ) : date ? (
-          `Your interview was on ${interviewDayLabel(date)}. Reviews are back to their normal schedule.`
-        ) : (
-          "Interviewing soon? Add the date and LeetPro plans every day until then."
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        title={booked ? "Click to change the interview date" : undefined}
+        className={cn(
+          "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs whitespace-nowrap transition-colors",
+          booked
+            ? "border-transparent bg-surface-raised font-semibold text-foreground hover:border-foreground/30"
+            : "border-border text-muted-foreground hover:border-primary hover:text-primary"
         )}
-      </p>
-      <Button variant="outline" size="lg" className="px-4" onClick={openDialog}>
-        {upcoming ? "Change date" : date ? "Add next interview" : "Add interview date"}
-      </Button>
-
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Interview date</DialogTitle>
-            <DialogDescription>
-              Reviews of this list come sooner as the day gets close, and new problems are paced to fit.
-            </DialogDescription>
-          </DialogHeader>
-          <form
-            className="space-y-4"
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (left != null && left >= 0) save();
-            }}
-          >
-            <InterviewDateField label="Date" value={value} onChange={setValue} today={today} untried={untried} required />
-            {error && (
-              <p role="alert" className="text-sm text-destructive">
-                {error}
-              </p>
-            )}
-            <DialogFooter>
-              {date && (
-                <Button type="button" variant="ghost" disabled={pending} onClick={() => send({ method: "DELETE" })}>
-                  Remove date
-                </Button>
-              )}
-              <Button type="submit" disabled={pending || left == null || left < 0}>
-                {pending ? "Saving..." : "Save date"}
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
-    </div>
+      >
+        <CalendarDays className="size-3 shrink-0" aria-hidden />
+        {booked && daysLeft != null
+          ? `Interview ${format(parseISO(booked), "MMM d")}, ${inDays(daysLeft)}`
+          : list.isPreferred && date
+            ? "Set next interview"
+            : "Set interview date"}
+      </button>
+      <InterviewDateDialog {...list} date={upcoming} open={open} onOpenChange={setOpen} />
+    </>
   );
 }

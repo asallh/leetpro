@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createStudyListSchema, detectProblemSchema, logAttemptSchema, problemFiltersSchema, updateAttemptSchema } from "./validations";
+import { createStudyListSchema, setInterviewSchema, detectProblemSchema, logAttemptSchema, problemFiltersSchema, updateAttemptSchema } from "./validations";
 
 describe("detectProblemSchema", () => {
   const base = { title: "Two Sum", slug: "two-sum", difficulty: "easy" };
@@ -103,5 +103,15 @@ describe("createStudyListSchema", () => {
     expect(createStudyListSchema.safeParse({ name: "Trees", interview }).success).toBe(false);
     const bad = { ...interview, date: "2027-02-30" };
     expect(createStudyListSchema.safeParse({ name: "Trees", preferred: true, interview: bad }).success).toBe(false);
+  });
+});
+
+describe("setInterviewSchema", () => {
+  const interview = { date: "2027-01-08", timeZone: "America/New_York" };
+
+  it("takes a date for the current preferred list, or names the list to train on", () => {
+    expect(setInterviewSchema.parse(interview).listId).toBeUndefined();
+    expect(setInterviewSchema.parse({ ...interview, listId: "builtin:blind75" }).listId).toBe("builtin:blind75");
+    expect(setInterviewSchema.safeParse({ ...interview, listId: "" }).success).toBe(false);
   });
 });

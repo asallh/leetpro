@@ -1,9 +1,10 @@
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { hasPassed } from "@/lib/interview-plan";
+import { parsePreferredListId } from "@/lib/preferred-list";
 import { limitUser } from "@/lib/rate-limit";
 import { readJson } from "@/lib/request";
-import { interviewPlanSchema } from "@/lib/validations";
+import { setInterviewSchema } from "@/lib/validations";
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 
@@ -15,26 +16,42 @@ export async function PUT(request: Request) {
   const limited = await limitUser(session.user.id, "apiWrite");
   if (limited) return limited;
 
-  const parsed = interviewPlanSchema.safeParse(await readJson(request));
+  const parsed = setInterviewSchema.safeParse(await readJson(request));
   if (!parsed.success) {
     return NextResponse.json({ error: "Enter a valid interview date." }, { status: 400 });
   }
-  const { date, timeZone } = parsed.data;
+  const { date, timeZone, listId } = parsed.data;
   if (hasPassed(date, timeZone, new Date())) {
     return NextResponse.json({ error: "That date has already passed." }, { status: 400 });
   }
 
-  const user = await prisma.user.findUniqueOrThrow({
-    where: { id: session.user.id },
-    select: { preferredListId: true },
-  });
-  if (!user.preferredListId) {
-    return NextResponse.json({ error: "Set a preferred list first." }, { status: 409 });
+  if (listId) {
+    // A custom list's id or a built-in list's `builtin:<key>`.
+    const ref = parsePreferredListId(listId);
+    const found =
+      ref?.kind === "custom"
+        ? await prisma.studyList.findFirst({ where: { id: listId, userId: session.user.id }, select: { id: true } })
+        : ref;
+    if (!found) {
+      return NextResponse.json({ error: "That list no longer exists." }, { status: 404 });
+    }
+  } else {
+    const user = await prisma.user.findUniqueOrThrow({
+      where: { id: session.user.id },
+      select: { preferredListId: true },
+    });
+    if (!user.preferredListId) {
+      return NextResponse.json({ error: "Set a preferred list first." }, { status: 409 });
+    }
   }
 
   await prisma.user.update({
     where: { id: session.user.id },
-    data: { interviewDate: new Date(date), interviewTimeZone: timeZone },
+    data: {
+      interviewDate: new Date(date),
+      interviewTimeZone: timeZone,
+      ...(listId && { preferredListId: listId }),
+    },
   });
   return NextResponse.json({ date, timeZone });
 }
