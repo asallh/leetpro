@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createStudyListSchema, detectProblemSchema, logAttemptSchema, problemFiltersSchema, updateAttemptSchema } from "./validations";
+import { createStudyListSchema, setInterviewSchema, detectProblemSchema, logAttemptSchema, problemFiltersSchema, updateAttemptSchema } from "./validations";
 
 describe("detectProblemSchema", () => {
   const base = { title: "Two Sum", slug: "two-sum", difficulty: "easy" };
@@ -82,5 +82,36 @@ describe("problemFiltersSchema", () => {
   it("rejects unknown values instead of passing them to the database", () => {
     expect(problemFiltersSchema.safeParse({ status: "foo" }).success).toBe(false);
     expect(problemFiltersSchema.safeParse({ difficulty: "EASY" }).success).toBe(false);
+  });
+});
+
+describe("createStudyListSchema", () => {
+  const interview = { date: "2027-01-08", timeZone: "America/New_York" };
+
+  it("creates a plain list by default and leaves the interview date alone", () => {
+    const parsed = createStudyListSchema.parse({ name: "Trees" });
+    expect(parsed.preferred).toBe(false);
+    expect(parsed.interview).toBeUndefined();
+  });
+
+  it("takes a preferred list with a date, or null to clear one", () => {
+    expect(createStudyListSchema.parse({ name: "Trees", preferred: true, interview }).interview).toEqual(interview);
+    expect(createStudyListSchema.parse({ name: "Trees", preferred: true, interview: null }).interview).toBeNull();
+  });
+
+  it("rejects a date on a list that isn't preferred, and a date that doesn't exist", () => {
+    expect(createStudyListSchema.safeParse({ name: "Trees", interview }).success).toBe(false);
+    const bad = { ...interview, date: "2027-02-30" };
+    expect(createStudyListSchema.safeParse({ name: "Trees", preferred: true, interview: bad }).success).toBe(false);
+  });
+});
+
+describe("setInterviewSchema", () => {
+  const interview = { date: "2027-01-08", timeZone: "America/New_York" };
+
+  it("takes a date for the current preferred list, or names the list to train on", () => {
+    expect(setInterviewSchema.parse(interview).listId).toBeUndefined();
+    expect(setInterviewSchema.parse({ ...interview, listId: "builtin:blind75" }).listId).toBe("builtin:blind75");
+    expect(setInterviewSchema.safeParse({ ...interview, listId: "" }).success).toBe(false);
   });
 });

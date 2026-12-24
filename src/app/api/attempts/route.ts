@@ -1,6 +1,7 @@
 import { auth } from "@/lib/auth";
 import { trackFirstProblem } from "@/lib/analytics";
 import { prisma } from "@/lib/db";
+import { reportedReview } from "@/lib/interview-plan-data";
 import { lockUserProblem } from "@/lib/problem-lock";
 import { limitUser } from "@/lib/rate-limit";
 import { clampLimit, readJson } from "@/lib/request";
@@ -33,7 +34,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Problem not found. Reload the problem page and try again." }, { status: 404 });
   }
 
-  const { attempt, review } = await prisma.$transaction(async (tx) => {
+  const attempt = await prisma.$transaction(async (tx) => {
     // Read the schedule under the same lock a remove takes, so the two can't
     // interleave and write a schedule built from stale numbers.
     await lockUserProblem(tx, userId, data.problemId);
@@ -50,6 +51,7 @@ export async function POST(request: Request) {
       confidence: data.confidence,
       currentInterval: existingStatus?.reviewInterval ?? 0,
       currentStatus: existingStatus?.status ?? "new_problem",
+      lastAttemptDate: existingStatus?.lastAttemptDate,
     });
 
     const attempt = await tx.attempt.create({
@@ -96,7 +98,7 @@ export async function POST(request: Request) {
       },
     });
 
-    return { attempt, review };
+    return attempt;
   });
 
   const totalAttempts = await prisma.attempt.count({ where: { userId } });
@@ -104,11 +106,7 @@ export async function POST(request: Request) {
     trackFirstProblem(userId);
   }
 
-  return NextResponse.json({
-    ...attempt,
-    nextReviewDate: review.nextReviewDate,
-    reviewInterval: review.newInterval,
-  });
+  return NextResponse.json({ ...attempt, ...(await reportedReview(userId, data.problemId)) });
 }
 
 export async function GET(request: Request) {

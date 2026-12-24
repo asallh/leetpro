@@ -84,7 +84,9 @@ Surfaces and their jobs:
 
 **Non-goals:** hosting problems, running or judging code, teaching algorithms or explaining solutions, social features or leaderboards, other judges (HackerRank, Codeforces) for now.
 
-**Undecided:** what else to capture automatically (time spent, solution language); CSV import of an existing spreadsheet; whether recall should feed the scheduler; pricing (nothing assumes free or paid); a target interview date that compresses intervals; Firefox or Safari extensions.
+**Decided (2026-12-24):** one interview date at a time, set on the preferred list. Until then reviews of that list come sooner (due at 70% recall four weeks out, rising to 90% on the day), new problems are paced to fit, and the last 3 days are reviews only unless everything tried is ready. "Ready" means the last attempt was confidence 4 or 5 and recall should still be 80% on the day. Planned dates are worked out on read; the stored schedule never changes. Limits live in `src/lib/interview-plan.ts`.
+
+**Undecided:** what else to capture automatically (time spent, solution language); CSV import of an existing spreadsheet; whether recall should feed the scheduler; pricing (nothing assumes free or paid); Firefox or Safari extensions.
 
 ## Brand Commitments
 

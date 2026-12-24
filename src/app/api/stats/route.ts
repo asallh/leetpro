@@ -1,5 +1,7 @@
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { withPlannedDates } from "@/lib/interview-plan";
+import { loadStudyPlan } from "@/lib/interview-plan-data";
 import { limitUser } from "@/lib/rate-limit";
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
@@ -13,8 +15,9 @@ export async function GET() {
   if (limited) return limited;
 
   const userId = session.user.id;
+  const now = new Date();
 
-  const [userProblems, attempts, reviewDue] = await Promise.all([
+  const [userProblems, attempts, { plan }] = await Promise.all([
     prisma.userProblem.findMany({
       where: { userId },
       include: { problem: true },
@@ -24,13 +27,11 @@ export async function GET() {
       orderBy: { date: "desc" },
       select: { date: true, result: true },
     }),
-    prisma.userProblem.count({
-      where: {
-        userId,
-        nextReviewDate: { lte: new Date() },
-      },
-    }),
+    loadStudyPlan(userId, now),
   ]);
+  const reviewDue = withPlannedDates(userProblems, plan, now).filter(
+    (up) => up.nextReviewDate != null && up.nextReviewDate <= now
+  ).length;
 
   const byDifficulty = { easy: 0, medium: 0, hard: 0 };
   const byStatus = { new_problem: 0, learning: 0, review: 0, mastered: 0 };

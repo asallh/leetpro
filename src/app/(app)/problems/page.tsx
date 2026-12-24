@@ -4,6 +4,8 @@ import { DifficultyBadge } from "@/components/difficulty-badge";
 import { PageHeader, StatusLabel } from "@/components/page-header";
 import { RecallMeter } from "@/components/recall-meter";
 import { estimateRecall, isFading } from "@/lib/recall";
+import { withPlannedDates } from "@/lib/interview-plan";
+import { loadStudyPlan } from "@/lib/interview-plan-data";
 import { topicOf } from "@/lib/dashboard-insights";
 import {
   Table,
@@ -62,11 +64,18 @@ async function ProblemsContent({ searchParams }: { searchParams: PageProps<"/pro
   const sort: SortKey = SORTS.some((s) => s.key === params.sort) ? (params.sort as SortKey) : "next";
   const now = new Date();
 
-  const userProblems = await prisma.userProblem.findMany({
-    where: { userId: session.user.id },
-    include: { problem: true },
-    orderBy: { nextReviewDate: "asc" },
-  });
+  const [stored, { plan }] = await Promise.all([
+    prisma.userProblem.findMany({
+      where: { userId: session.user.id },
+      include: { problem: true },
+      orderBy: { nextReviewDate: "asc" },
+    }),
+    loadStudyPlan(session.user.id, now),
+  ]);
+  // An interview plan can move dates, so order by the planned ones.
+  const userProblems = withPlannedDates(stored, plan, now).sort(
+    (a, b) => (a.nextReviewDate?.getTime() ?? Infinity) - (b.nextReviewDate?.getTime() ?? Infinity) || 0
+  );
 
   const allRows = userProblems.map((up) => {
     const recall = estimateRecall(up.lastAttemptDate, up.reviewInterval, now);
@@ -238,6 +247,7 @@ async function ProblemsContent({ searchParams }: { searchParams: PageProps<"/pro
           <p className="text-sm text-muted-foreground">
             Recall is an estimate of how well you&apos;d remember a problem today. Highlighted problems have dropped below 70%
             and are due for review.
+            {plan && " Reviews on your preferred list come sooner until your interview."}
           </p>
         </>
       )}

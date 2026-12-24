@@ -58,6 +58,11 @@ describe("replayAttempts", () => {
     });
   });
 
+  it("does not grow the interval for early reviews, as live logging does", () => {
+    const { problem } = replayAttempts([attempt("a", 0, 5), attempt("b", 3, 5), attempt("c", 6, 5)]);
+    expect(problem).toMatchObject({ reviewInterval: 14, status: "review", nextReviewDate: day(20) });
+  });
+
   it("breaks ties on date by creation time", () => {
     const same = day(0);
     const { attempts } = replayAttempts([

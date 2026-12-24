@@ -26,6 +26,12 @@ describe("buildVerdict", () => {
     );
   });
 
+  it("credits the interview plan for a review it moved up", () => {
+    expect(buildVerdict({ ...tracked(now), early: true }, 0.86, now)).toBe(
+      "Recall is about 86%. Your interview plan brings it back today, before it fades."
+    );
+  });
+
   it("says later today for a review due before midnight", () => {
     expect(buildVerdict(tracked(at(0, 20)), 0.72, now)).toBe("Recall is about 72%. The next review is later today.");
   });

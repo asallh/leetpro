@@ -18,6 +18,8 @@ export type CalendarReview = {
   dueAt: Date;
   /** Estimated recall right now. */
   recall: number | null;
+  /** Moved up by an interview plan and not fading yet. */
+  early?: boolean;
 };
 
 export type CalendarSuggestion = {
@@ -36,7 +38,7 @@ export type PlacedReview = CalendarReview & {
   overdueDays: number;
 };
 
-export type CalendarDay = { reviews: PlacedReview[]; suggestion: CalendarSuggestion | null };
+export type CalendarDay = { reviews: PlacedReview[]; suggestions: CalendarSuggestion[] };
 
 export function dayKey(d: Date): string {
   return format(d, "yyyy-MM-dd");
@@ -60,7 +62,8 @@ export function heaviestDay(days: Map<string, CalendarDay>, dates: Date[]): Date
  * Puts each review on the day it comes due (overdue ones on today), then deals
  * the suggestions out in order, one a day, skipping days that already hold more
  * than `maxReviews` reviews. `holdToday` keeps new problems off today, for when
- * the recommender says to clear the backlog first.
+ * the recommender says to clear the backlog first. An interview plan sets
+ * `newPerDay` instead, one count per day from today, and those rules don't apply.
  */
 export function buildCalendar({
   reviews,
@@ -68,17 +71,19 @@ export function buildCalendar({
   now,
   holdToday,
   maxReviews,
+  newPerDay,
 }: {
   reviews: CalendarReview[];
   suggestions: CalendarSuggestion[];
   now: Date;
   holdToday: boolean;
   maxReviews: number;
+  newPerDay?: number[];
 }): Map<string, CalendarDay> {
   const days = new Map<string, CalendarDay>();
   const dayAt = (d: Date) => {
     const key = dayKey(d);
-    const day = days.get(key) ?? { reviews: [], suggestion: null };
+    const day = days.get(key) ?? { reviews: [], suggestions: [] };
     days.set(key, day);
     return day;
   };
@@ -94,11 +99,19 @@ export function buildCalendar({
 
   const today = startOfDay(now);
   let next = 0;
+  if (newPerDay) {
+    newPerDay.forEach((count, i) => {
+      if (count === 0) return;
+      dayAt(addDays(today, i)).suggestions.push(...suggestions.slice(next, next + count));
+      next += count;
+    });
+    return days;
+  }
   for (let i = 0; i < SUGGESTION_DAYS && next < suggestions.length; i++) {
     if (i === 0 && holdToday) continue;
     const date = addDays(today, i);
     if ((days.get(dayKey(date))?.reviews.length ?? 0) > maxReviews) continue;
-    dayAt(date).suggestion = suggestions[next++];
+    dayAt(date).suggestions.push(suggestions[next++]);
   }
 
   return days;

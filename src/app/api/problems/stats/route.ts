@@ -1,6 +1,8 @@
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { findLeetcodeTwin } from "@/lib/problem-twin";
+import { plannedReviewDate } from "@/lib/interview-plan";
+import { loadStudyPlan } from "@/lib/interview-plan-data";
 import { limitUser } from "@/lib/rate-limit";
 import { estimateRecall } from "@/lib/recall";
 import { headers } from "next/headers";
@@ -61,6 +63,8 @@ export async function GET(request: Request) {
     },
   });
 
+  const now = new Date();
+  const { plan } = await loadStudyPlan(session.user.id, now);
   const recall = estimateRecall(
     userProblem.lastAttemptDate,
     userProblem.reviewInterval
@@ -75,7 +79,7 @@ export async function GET(request: Request) {
       bestConfidence: userProblem.bestConfidence,
       status: userProblem.status,
       recall,
-      nextReviewDate: userProblem.nextReviewDate,
+      nextReviewDate: plannedReviewDate({ ...userProblem, problem }, plan, now),
       lastAttemptDate: userProblem.lastAttemptDate,
     },
     recentAttempts: attempts,
