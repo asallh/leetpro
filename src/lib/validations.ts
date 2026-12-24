@@ -1,3 +1,4 @@
+import { isTimeZone } from "@/lib/interview-plan";
 import { z } from "zod";
 
 const tagList = z.array(z.string().min(1).max(80)).max(30);
@@ -62,6 +63,12 @@ export const updateStudyListSchema = z.object({
   name: z.string().min(1).max(200).optional(),
   description: z.string().max(1000).nullable().optional(),
   problemIds: z.array(z.number().int().positive()).max(500).optional(),
+});
+
+/** PUT /api/interview-plan. Whether the date is still ahead depends on the time zone, so the route checks that. */
+export const interviewPlanSchema = z.object({
+  date: z.iso.date(),
+  timeZone: z.string().min(1).max(100).refine(isTimeZone, "Unknown time zone"),
 });
 
 /** Query filters for GET /api/problems. */

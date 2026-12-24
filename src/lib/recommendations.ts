@@ -90,7 +90,7 @@ function plural(n: number, word: string) {
   return `${n} ${word}${n === 1 ? "" : "s"}`;
 }
 
-function weakTopicMap(attempts: AttemptLike[]) {
+export function weakTopicMap(attempts: AttemptLike[]) {
   const map = new Map<string, number>();
   const normalized = attempts.map((a) => ({
     ...a,
@@ -160,7 +160,8 @@ export function pickNewProblems(
   candidates: CandidateProblem[],
   userProblems: UserProblemLike[],
   weakTopics: Map<string, number>,
-  limit = NEW_PICKS
+  limit = NEW_PICKS,
+  { rotateTopics = false }: { rotateTopics?: boolean } = {}
 ): NewPick[] {
   const trackedIds = new Set(
     userProblems.map((up) => up.problem.leetcodeId).filter((id) => id != null)
@@ -189,7 +190,13 @@ export function pickNewProblems(
     byTopic.set(topic, list);
   }
 
+  const solidCount = (topic: string) => {
+    const row = solid.get(topic);
+    return row ? row.easy + row.medium + row.hard : 0;
+  };
   const topics = Array.from(byTopic.keys()).sort((a, b) => {
+    // Breadth first: the topic with the fewest solid problems goes next.
+    if (rotateTopics && solidCount(a) !== solidCount(b)) return solidCount(a) - solidCount(b);
     const wa = weakTopics.get(a);
     const wb = weakTopics.get(b);
     if (wa != null && wb != null) return wa - wb;
@@ -243,17 +250,20 @@ export function queueNewProblems({
   attempts,
   candidates = CATALOG,
   count,
+  rotateTopics = false,
 }: {
   userProblems: UserProblemLike[];
   attempts: AttemptLike[];
   candidates?: CandidateProblem[];
   count: number;
+  /** Spread picks across topics instead of finishing one before the next. */
+  rotateTopics?: boolean;
 }): NewPick[] {
   const weakTopics = weakTopicMap(attempts);
   const tracked = [...userProblems];
   const queue: NewPick[] = [];
   while (queue.length < count) {
-    const [pick] = pickNewProblems(candidates, tracked, weakTopics, 1);
+    const [pick] = pickNewProblems(candidates, tracked, weakTopics, 1, { rotateTopics });
     if (!pick) break;
     queue.push(pick);
     tracked.push({

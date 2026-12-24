@@ -2,9 +2,10 @@ import { getRequiredSession } from "@/lib/auth-server";
 import { SUGGESTION_DAYS, type CalendarReview, type CalendarSuggestion } from "@/lib/calendar";
 import { topicOf } from "@/lib/dashboard-insights";
 import { prisma } from "@/lib/db";
-import { preferredCandidates } from "@/lib/preferred-candidates";
+import { planInterviewDay, withPlannedDates } from "@/lib/interview-plan";
+import { loadStudyPlan } from "@/lib/interview-plan-data";
 import { displayProblemTitle } from "@/lib/problem-identity";
-import { estimateRecall } from "@/lib/recall";
+import { estimateRecall, isFading } from "@/lib/recall";
 import { BACKLOG_LIMIT, queueNewProblems, recommendNextAction } from "@/lib/recommendations";
 import { subDays } from "date-fns";
 import { Suspense } from "react";
@@ -25,20 +26,22 @@ async function CalendarContent() {
   const now = new Date();
 
   // Same inputs as Today, so both pages suggest the same next problem.
-  const [userProblems, attempts, user] = await Promise.all([
+  const [userProblems, attempts, { candidates, plan }] = await Promise.all([
     prisma.userProblem.findMany({ where: { userId }, include: { problem: true } }),
     prisma.attempt.findMany({
       where: { userId, date: { gte: subDays(now, 90) } },
       include: { problem: true },
       orderBy: { date: "asc" },
     }),
-    prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { preferredListId: true } }),
+    loadStudyPlan(userId, now),
   ]);
-  const candidates = await preferredCandidates(user.preferredListId);
+  const day = plan && planInterviewDay({ userProblems, attempts, plan, now });
+  const storedDates = new Map(userProblems.map((up) => [up.id, up.nextReviewDate?.getTime()]));
 
-  const reviews = userProblems.flatMap((up): CalendarReview[] =>
-    up.nextReviewDate
-      ? [
+  const reviews = withPlannedDates(userProblems, plan, now).flatMap((up): CalendarReview[] => {
+    if (!up.nextReviewDate) return [];
+    const recall = estimateRecall(up.lastAttemptDate, up.reviewInterval, now);
+    return [
           {
             id: up.id,
             slug: up.problem.slug,
@@ -48,12 +51,13 @@ async function CalendarContent() {
             difficulty: up.problem.difficulty,
             topic: topicOf(up.problem),
             dueAt: up.nextReviewDate,
-            recall: estimateRecall(up.lastAttemptDate, up.reviewInterval, now),
+            recall,
+            early: up.nextReviewDate.getTime() !== storedDates.get(up.id) && !isFading(recall),
           },
-        ]
-      : [],
-  );
-  const suggestions = queueNewProblems({ userProblems, attempts, candidates, count: SUGGESTION_DAYS }).map(
+        ];
+  });
+  const queue = day?.upcoming ?? queueNewProblems({ userProblems, attempts, candidates, count: SUGGESTION_DAYS });
+  const suggestions = queue.map(
     ({ problem, topic, reason }): CalendarSuggestion => ({
       id: problem.id,
       title: displayProblemTitle(problem),
@@ -71,8 +75,10 @@ async function CalendarContent() {
       reviews={reviews}
       suggestions={suggestions}
       now={now}
-      holdToday={mode === "review"}
-      maxReviews={BACKLOG_LIMIT}
+      holdToday={!plan && mode === "review"}
+      maxReviews={plan ? Infinity : BACKLOG_LIMIT}
+      newPerDay={day?.upcomingPerDay}
+      interviewDay={plan?.date}
     />
   );
 }

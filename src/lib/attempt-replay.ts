@@ -56,6 +56,7 @@ export function replayAttempts(attempts: ReplayInput[]): {
       currentInterval: interval,
       currentStatus: status,
       from: a.date,
+      lastAttemptDate: ordered[i - 1]?.date,
     });
     interval = review.newInterval;
     status = review.newStatus;

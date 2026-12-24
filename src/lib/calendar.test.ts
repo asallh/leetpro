@@ -69,20 +69,30 @@ describe("buildCalendar reviews", () => {
 describe("buildCalendar suggestions", () => {
   it("gives one a day, in order, and stops at the horizon", () => {
     const days = build({ suggestions: [...suggestions, suggestion("extra")] });
-    expect(days.get("2026-12-22")!.suggestion!.id).toBe("s0");
-    expect(days.get("2026-12-23")!.suggestion!.id).toBe("s1");
+    expect(days.get("2026-12-22")!.suggestions[0].id).toBe("s0");
+    expect(days.get("2026-12-23")!.suggestions[0].id).toBe("s1");
     expect(days.size).toBe(SUGGESTION_DAYS);
   });
 
   it("holds today when the backlog comes first, without losing the pick", () => {
     const days = build({ suggestions, holdToday: true });
     expect(days.has("2026-12-22")).toBe(false);
-    expect(days.get("2026-12-23")!.suggestion!.id).toBe("s0");
+    expect(days.get("2026-12-23")!.suggestions[0].id).toBe("s0");
   });
 
   it("skips a day with more reviews than the limit", () => {
     const reviews = Array.from({ length: 5 }, (_, i) => review(`r${i}`, new Date(2026, 11, 23, 9)));
-    expect(build({ reviews, suggestions }).get("2026-12-23")!.suggestion).toBeNull();
-    expect(build({ reviews: reviews.slice(1), suggestions }).get("2026-12-23")!.suggestion!.id).toBe("s1");
+    expect(build({ reviews, suggestions }).get("2026-12-23")!.suggestions).toEqual([]);
+    expect(build({ reviews: reviews.slice(1), suggestions }).get("2026-12-23")!.suggestions[0].id).toBe("s1");
+  });
+
+  it("deals an interview plan's own count to each day, however many reviews it holds", () => {
+    const reviews = Array.from({ length: 6 }, (_, i) => review(`r${i}`, new Date(2026, 11, 23, 9)));
+    const days = build({ reviews, suggestions, holdToday: true, newPerDay: [2, 3, 0, 1] });
+    const ids = (key: string) => days.get(key)?.suggestions.map((s) => s.id);
+    expect(ids("2026-12-22")).toEqual(["s0", "s1"]);
+    expect(ids("2026-12-23")).toEqual(["s2", "s3", "s4"]);
+    expect(ids("2026-12-24")).toBeUndefined();
+    expect(ids("2026-12-25")).toEqual(["s5"]);
   });
 });

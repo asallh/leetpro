@@ -1,5 +1,7 @@
 import { getRequiredSession } from "@/lib/auth-server";
-import { preferredCandidates } from "@/lib/preferred-candidates";
+import { interviewDayLabel, planInterviewDay, withPlannedDates, type InterviewDay, type InterviewPlan } from "@/lib/interview-plan";
+import { loadStudyPlan } from "@/lib/interview-plan-data";
+import { isFading } from "@/lib/recall";
 import { prisma } from "@/lib/db";
 import { DifficultyBadge } from "@/components/difficulty-badge";
 import { ListRings } from "@/components/list-rings";
@@ -74,12 +76,46 @@ const CELL_WORD: Record<TopicRow["cells"][number]["state"], string> = {
   untouched: "not tried",
 };
 
+function plural(n: number, word: string) {
+  return `${n} ${word}${n === 1 ? "" : "s"}`;
+}
+
+function interviewHeadline({ daysLeft }: InterviewPlan) {
+  if (daysLeft === 0) return "Your interview is today.";
+  if (daysLeft === 1) return "Your interview is tomorrow.";
+  return `${daysLeft} days to your interview.`;
+}
+
+/** Today's workload under an interview plan. */
+function todaySentence(day: InterviewDay, plan: InterviewPlan) {
+  if (plan.daysLeft === 0) return "Nothing is assigned today. Good luck.";
+  const parts = [
+    ...(day.reviews.length > 0 ? [plural(day.reviews.length, "review")] : []),
+    ...(day.newProblems.length > 0 ? [plural(day.newProblems.length, "new problem")] : []),
+  ];
+  const done = day.doneToday > 0 ? ` ${day.doneToday} done so far.` : "";
+  if (parts.length === 0) return `${day.doneToday > 0 ? "You're done for today." : "Nothing is due today."}`;
+  return `${parts.join(" and ")} ${day.doneToday > 0 ? "left " : ""}today.${done}`;
+}
+
+function readinessSentence(day: InterviewDay, plan: InterviewPlan) {
+  const { ready, total } = day.readiness.topics;
+  if (plan.daysLeft === 0) return `${ready} of ${total} topics on your list are ready.`;
+  const fit =
+    day.untried > day.reachable
+      ? day.reachable === 0
+        ? ` ${plural(day.untried, "problem")} on the list won't fit before ${interviewDayLabel(plan.date)}.`
+        : ` You'll reach about ${day.reachable} of the ${day.untried} left, so new problems are spread across topics.`
+      : "";
+  return `If you stopped now, ${ready} of ${total} topics would be ready on ${interviewDayLabel(plan.date)}.${fit}`;
+}
+
 async function TodayContent() {
   const session = await getRequiredSession();
   const userId = session.user.id;
   const now = new Date();
 
-  const [userProblems, attempts90, allAttempts, recentAttempts, user] = await Promise.all([
+  const [userProblems, attempts90, allAttempts, recentAttempts, { candidates, plan }] = await Promise.all([
     prisma.userProblem.findMany({
       where: { userId },
       include: { problem: true },
@@ -113,19 +149,15 @@ async function TodayContent() {
         problem: { select: { title: true, slug: true, leetcodeId: true, difficulty: true } },
       },
     }),
-    prisma.user.findUniqueOrThrow({
-      where: { id: userId },
-      select: { preferredListId: true },
-    }),
+    loadStudyPlan(userId, now),
   ]);
 
-  const candidates = await preferredCandidates(user.preferredListId);
-
-  const rec = recommendNextAction({ userProblems, attempts: attempts90, candidates, now });
+  const day = plan && planInterviewDay({ userProblems, attempts: attempts90, plan, now });
+  const rec = day ?? recommendNextAction({ userProblems, attempts: attempts90, candidates, now });
   const memory = buildMemory(userProblems, now);
   const progress = buildProgress(userProblems, allAttempts, now);
   const topicMap = buildTopicMap(userProblems, allAttempts, now);
-  const week = buildReviewForecast(userProblems, now).forecast.slice(0, 7);
+  const week = buildReviewForecast(withPlannedDates(userProblems, plan, now), now).forecast.slice(0, 7);
   const stages = buildStages(userProblems, now);
   const difficulty = buildDifficulty(userProblems, allAttempts);
   const topicStats = buildTopicStats(userProblems, allAttempts);
@@ -156,9 +188,10 @@ async function TodayContent() {
       platform: r.problem.platform,
       difficulty: r.problem.difficulty,
       recall: r.recall as number | null,
-      note: r.problem.topics[0] ?? "",
+      fading: isFading(r.recall),
+      note: day && !isFading(r.recall) ? "Early review" : (r.problem.topics[0] ?? ""),
     })),
-    ...rec.newProblems.slice(0, rec.reviews.length > 0 ? 1 : 3).map((n) => ({
+    ...(day ? day.newProblems : rec.newProblems.slice(0, rec.reviews.length > 0 ? 1 : 3)).map((n) => ({
       key: n.problem.id,
       slug: null,
       action: "Start" as const,
@@ -167,6 +200,7 @@ async function TodayContent() {
       platform: n.problem.platform,
       difficulty: n.problem.difficulty,
       recall: null,
+      fading: false,
       note: `${n.topic} · ${n.reason}`,
     })),
   ];
@@ -176,7 +210,9 @@ async function TodayContent() {
       <header>
         <p className="text-lg text-muted-foreground">{firstName ? `Hi ${firstName}.` : "Hi."}</p>
         <h1 className="marker mt-1 max-w-[22ch] text-[clamp(2.25rem,5vw,3.5rem)] leading-[1.08] font-bold tracking-[-0.02em] text-balance">
-          {memory.fading > 0 ? (
+          {plan ? (
+            interviewHeadline(plan)
+          ) : memory.fading > 0 ? (
             <>
               <span className="highlight highlight-draw">
                 {memory.fading} {memory.fading === 1 ? "problem is" : "problems are"} fading.
@@ -190,8 +226,16 @@ async function TodayContent() {
           )}
         </h1>
         <p className="mt-4 max-w-[60ch] text-lg text-muted-foreground">
-          {rec.detail.replace(/^Nothing is fading\.\s*/, "")}
+          {plan && day ? todaySentence(day, plan) : "detail" in rec && rec.detail.replace(/^Nothing is fading\.\s*/, "")}
         </p>
+        {plan && day && (
+          <p className="mt-2 max-w-[60ch] text-muted-foreground">
+            {readinessSentence(day, plan)}{" "}
+            <Link href="/problem-sets" className="font-medium text-primary hover:underline">
+              Change the date
+            </Link>
+          </p>
+        )}
       </header>
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-14 lg:grid-cols-[minmax(0,1fr)_20rem]">
@@ -203,7 +247,13 @@ async function TodayContent() {
             </h2>
             {tonight.length === 0 ? (
               <p className="text-muted-foreground">
-                You&apos;ve tracked every problem in the catalog. Keep up with reviews as they come due.
+                {day
+                  ? plan?.daysLeft === 0
+                    ? "Nothing tonight. Rest up."
+                    : day.doneToday > 0
+                      ? "That's today's set. Come back tomorrow."
+                      : "Nothing is due today."
+                  : "You've tracked every problem in the catalog. Keep up with reviews as they come due."}
               </p>
             ) : (
               <ul className="divide-y rounded-2xl border bg-card shadow-[0_16px_36px_-16px_rgba(0,0,0,0.55)]">
@@ -213,10 +263,10 @@ async function TodayContent() {
                       <p className="text-[1.0625rem] font-semibold">
                         {t.slug ? (
                           <Link href={`/problems/${t.slug}`} className="hover:underline">
-                            <span className={t.action === "Review" ? "highlight" : undefined}>{t.title}</span>
+                            <span className={t.fading ? "highlight" : undefined}>{t.title}</span>
                           </Link>
                         ) : (
-                          <span className={t.action === "Review" ? "highlight" : undefined}>{t.title}</span>
+                          <span className={t.fading ? "highlight" : undefined}>{t.title}</span>
                         )}
                       </p>
                       <p className="mt-1 flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground">

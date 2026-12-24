@@ -7,10 +7,12 @@ import { DifficultyBadge } from "@/components/difficulty-badge";
 import { PageHeader } from "@/components/page-header";
 import { SOLVED_CONFIDENCE, topicOf } from "@/lib/dashboard-insights";
 import { builtInPreferredId, type BuiltInListKey } from "@/lib/preferred-list";
+import { dayIn, daysBetween } from "@/lib/interview-plan";
 import { estimateRecall, isFading } from "@/lib/recall";
 import { cn } from "@/lib/utils";
 import { Suspense } from "react";
 import Loading from "../loading";
+import { InterviewDate } from "./interview-date";
 import {
   CreateListButton,
   ImportListButton,
@@ -53,7 +55,7 @@ async function ListsContent() {
     }),
     prisma.user.findUniqueOrThrow({
       where: { id: session.user.id },
-      select: { preferredListId: true },
+      select: { preferredListId: true, interviewDate: true, interviewTimeZone: true },
     }),
   ]);
 
@@ -69,6 +71,18 @@ async function ListsContent() {
     if (rank[state] > rank[stateById.get(id) ?? "todo"]) stateById.set(id, state);
   }
   const stateOf = (id: number): State => stateById.get(id) ?? "todo";
+
+  const interviewDate = user.interviewDate?.toISOString().slice(0, 10) ?? null;
+  const interviewDaysLeft = interviewDate
+    ? daysBetween(dayIn(user.interviewTimeZone ?? "UTC", now), interviewDate)
+    : null;
+  const interviewFor = (ids: number[]) => (
+    <InterviewDate
+      date={interviewDate}
+      daysLeft={interviewDaysLeft}
+      untried={ids.filter((id) => stateOf(id) === "todo").length}
+    />
+  );
 
   const catalogById = new Map(CATALOG.map((p) => [p.leetcodeId, p]));
 
@@ -227,6 +241,8 @@ async function ListsContent() {
               </p>
             )}
 
+            {isPreferred && list.problemIds.length > 0 && interviewFor(list.problemIds)}
+
             {topicGroups.size > 0 && (
               <details className="group mt-6">
                 <summary className="inline-flex cursor-pointer list-none items-center gap-2 rounded-lg text-sm font-semibold text-primary hover:underline [&::-webkit-details-marker]:hidden">
@@ -350,6 +366,8 @@ async function ListsContent() {
                 </>
               )}
             </p>
+
+            {isPreferred && interviewFor(list.ids)}
 
             {groups.size > 0 && (
               <details className="group mt-6">

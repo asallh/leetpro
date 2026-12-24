@@ -22,6 +22,11 @@ model User {
 
   preferredListId String? @map("preferred_list_id")
 
+  // The interview the preferred list is training for (src/lib/interview-plan.ts).
+  // The time zone is the browser's, so "days left" matches the user's own calendar.
+  interviewDate     DateTime? @map("interview_date") @db.Date
+  interviewTimeZone String?   @map("interview_time_zone")
+
   stripeCustomerId     String?   @unique @map("stripe_customer_id")
   stripeSubscriptionId String?   @unique @map("stripe_subscription_id")
   subscriptionStatus   String?   @map("subscription_status")

@@ -1,4 +1,4 @@
-import { addDays } from "date-fns";
+import { addDays, differenceInMilliseconds } from "date-fns";
 
 type ProblemStatus = "new_problem" | "learning" | "review" | "mastered";
 
@@ -8,6 +8,8 @@ interface ReviewInput {
   currentStatus: ProblemStatus;
   /** Date the interval counts from. Defaults to now. */
   from?: Date;
+  /** The attempt before this one. Without it, the review counts as on time. */
+  lastAttemptDate?: Date | null;
 }
 
 interface ReviewResult {
@@ -25,17 +27,27 @@ const BASE_INTERVALS: Record<number, number> = {
 };
 
 const MAX_INTERVAL = 180;
+const DAY_MS = 86_400_000;
 
 export function calculateNextReview(input: ReviewInput): ReviewResult {
   const { confidence, currentInterval, currentStatus } = input;
   const now = input.from ?? new Date();
+
+  // Whole days, so a review a few hours ahead of its date still counts as on time.
+  const waited = input.lastAttemptDate
+    ? Math.max(0, Math.round(differenceInMilliseconds(now, input.lastAttemptDate) / DAY_MS))
+    : currentInterval;
+  const early = waited < currentInterval;
 
   let newInterval = BASE_INTERVALS[confidence] ?? 1;
 
   // Grow from the current interval, but never below the base for this
   // confidence: a 5 after a shaky attempt (interval 1) should still wait 14 days.
   if (confidence >= 4 && currentInterval > 0) {
-    newInterval = Math.min(Math.max(newInterval, currentInterval * 2), MAX_INTERVAL);
+    // Remembering something early proves less, so it keeps the interval instead of
+    // doubling it, or doubles the days actually waited when that is longer.
+    const grown = early ? Math.max(currentInterval, waited * 2) : currentInterval * 2;
+    newInterval = Math.min(Math.max(newInterval, grown), MAX_INTERVAL);
   }
 
   if (confidence <= 2) {
@@ -50,7 +62,7 @@ export function calculateNextReview(input: ReviewInput): ReviewResult {
   } else if (currentStatus === "mastered") {
     // A confident check-in keeps it mastered; a 3 or below demotes it above.
     newStatus = "mastered";
-  } else if (currentStatus === "review" && confidence >= 4 && currentInterval >= 14) {
+  } else if (currentStatus === "review" && confidence >= 4 && currentInterval >= 14 && !early) {
     newStatus = "mastered";
   } else {
     newStatus = "review";

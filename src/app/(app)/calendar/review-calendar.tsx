@@ -13,6 +13,7 @@ import {
   type CalendarSuggestion,
   type PlacedReview,
 } from "@/lib/calendar";
+import { interviewDayLabel } from "@/lib/interview-plan";
 import { cn } from "@/lib/utils";
 import { format, isSameMonth } from "date-fns";
 import Link from "next/link";
@@ -22,7 +23,7 @@ import { useMemo, useState } from "react";
 const WEEKS_AHEAD = 4;
 /** Reviews listed under today before the rest become a link. */
 const TODAY_LIMIT = 6;
-const EMPTY_DAY: CalendarDay = { reviews: [], suggestion: null };
+const EMPTY_DAY: CalendarDay = { reviews: [], suggestions: [] };
 
 function plural(n: number, word: string) {
   return `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -34,6 +35,8 @@ export function ReviewCalendar({
   now,
   holdToday,
   maxReviews,
+  newPerDay,
+  interviewDay,
 }: {
   reviews: CalendarReview[];
   suggestions: CalendarSuggestion[];
@@ -41,6 +44,10 @@ export function ReviewCalendar({
   holdToday: boolean;
   /** A day with more reviews than this gets no new problem. */
   maxReviews: number;
+  /** An interview plan's new problems for each day, today first. */
+  newPerDay?: number[];
+  /** The interview's day, yyyy-MM-dd. */
+  interviewDay?: string;
 }) {
   const isClient = useIsClient();
   const [weeksAhead, setWeeksAhead] = useState(WEEKS_AHEAD);
@@ -57,9 +64,10 @@ export function ReviewCalendar({
         now: local(now),
         holdToday,
         maxReviews,
+        newPerDay,
       }),
     };
-  }, [reviews, suggestions, now, holdToday, maxReviews, isClient]);
+  }, [reviews, suggestions, now, holdToday, maxReviews, newPerDay, isClient]);
 
   const dayOf = (d: Date) => days.get(dayKey(d)) ?? EMPTY_DAY;
   const [week, ...later] = rollingWeeks(today, 1 + weeksAhead);
@@ -67,8 +75,10 @@ export function ReviewCalendar({
   const hasMore = [...days.keys()].some((k) => k > lastKey);
 
   const weekCount = week.reduce((n, d) => n + dayOf(d).reviews.length, 0);
-  const { reviews: todayReviews, suggestion: todayPick } = dayOf(today);
+  const { reviews: todayReviews, suggestions: todayPicks } = dayOf(today);
+  const todayPick = todayPicks[0];
   const due = todayReviews.filter((r) => r.due).length;
+  const fading = todayReviews.filter((r) => r.due && !r.early).length;
   const heaviest = heaviestDay(days, week);
   const heavySentence = heaviest
     ? ` ${dayKey(heaviest) === dayKey(today) ? "Today" : format(heaviest, "EEEE")} is your heaviest day.`
@@ -85,9 +95,9 @@ export function ReviewCalendar({
   return (
     <div>
       <h1 className="marker max-w-[24ch] text-[2rem] leading-[1.1] font-bold tracking-[-0.02em] sm:text-[2.75rem]">
-        {due > 0 ? (
+        {fading > 0 ? (
           <span className="highlight">
-            {plural(due, "problem")} {due === 1 ? "is" : "are"} fading.
+            {plural(fading, "problem")} {fading === 1 ? "is" : "are"} fading.
           </span>
         ) : reviews.length === 0 ? (
           "No reviews scheduled yet."
@@ -99,7 +109,9 @@ export function ReviewCalendar({
       <p className="mt-3 max-w-[60ch] text-lg text-muted-foreground">
         {reviews.length === 0
           ? "Solve a suggested problem and its first review shows up here."
-          : `${plural(weekCount, "review")} in the next 7 days. ${nextStep}`}
+          : interviewDay
+            ? `${plural(weekCount, "review")} in the next 7 days. Your interview is ${interviewDayLabel(interviewDay)}.`
+            : `${plural(weekCount, "review")} in the next 7 days. ${nextStep}`}
       </p>
 
       {/* Stacked days on phones, columns from md; the columns scroll sideways until they fit. */}
@@ -110,7 +122,7 @@ export function ReviewCalendar({
         >
           {week.map((date, i) => (
             <li key={dayKey(date)} className="min-w-0">
-              <DayColumn date={date} day={dayOf(date)} isToday={i === 0} holdToday={holdToday} maxReviews={maxReviews} />
+              <DayColumn date={date} day={dayOf(date)} isToday={i === 0} holdToday={holdToday} maxReviews={maxReviews} isInterview={dayKey(date) === interviewDay} />
             </li>
           ))}
         </ol>
@@ -136,6 +148,7 @@ export function ReviewCalendar({
             dates={dates}
             dayOf={dayOf}
             openDay={openDay}
+            interviewDay={interviewDay}
             onToggle={(key) => setOpenDay(openDay === key ? null : key)}
           />
         ))}
@@ -161,24 +174,27 @@ function DayColumn({
   isToday,
   holdToday,
   maxReviews,
+  isInterview,
 }: {
   date: Date;
   day: CalendarDay;
   isToday: boolean;
   holdToday: boolean;
   maxReviews: number;
+  isInterview: boolean;
 }) {
-  const { reviews, suggestion } = day;
+  const { reviews, suggestions } = day;
   const shown = isToday ? reviews.slice(0, TODAY_LIMIT) : reviews;
   const hidden = reviews.length - shown.length;
   const firstDue = isToday ? reviews.find((r) => r.due) : undefined;
-  const start = firstDue ?? (isToday ? suggestion : null);
-  const note =
-    isToday && holdToday
+  const start = firstDue ?? (isToday ? suggestions[0] : undefined);
+  const note = isInterview
+    ? "Nothing assigned. Good luck."
+    : isToday && holdToday
       ? "Clear these first, then something new."
       : reviews.length > maxReviews
         ? "Full day, so no new problem."
-        : reviews.length === 0 && !suggestion
+        : reviews.length === 0 && suggestions.length === 0
           ? "Nothing scheduled."
           : null;
 
@@ -196,6 +212,7 @@ function DayColumn({
           {date.getDate() === 1 && `, ${format(date, "MMM")}`}
         </span>
         <span className="marker block text-[2.125rem] leading-[1.1] font-bold">{date.getDate()}</span>
+        {isInterview && <InterviewTag className="mt-1.5" />}
       </h2>
       <div className="flex min-w-0 flex-1 flex-col gap-3">
         <ul className="space-y-2">
@@ -204,11 +221,11 @@ function DayColumn({
               <ReviewCard review={r} />
             </li>
           ))}
-          {suggestion && (
-            <li>
-              <NewCard suggestion={suggestion} />
+          {suggestions.map((s) => (
+            <li key={s.id}>
+              <NewCard suggestion={s} />
             </li>
-          )}
+          ))}
         </ul>
         {hidden > 0 && (
           <Link href="/problems?show=review" className="px-1 text-sm font-medium text-primary hover:underline">
@@ -234,6 +251,19 @@ function DayColumn({
   );
 }
 
+function InterviewTag({ className }: { className?: string }) {
+  return (
+    <span
+      className={cn(
+        "inline-block rounded-full bg-foreground px-2 py-0.5 text-xs font-semibold text-background",
+        className,
+      )}
+    >
+      Interview
+    </span>
+  );
+}
+
 function siteName(platform: string) {
   return platform === "neetcode" ? "NeetCode" : "LeetCode";
 }
@@ -248,14 +278,14 @@ function ReviewCard({ review: r }: { review: PlacedReview }) {
       href={`/problems/${r.slug}`}
       className={cn(
         CARD,
-        r.due ? "bg-highlight text-highlight-ink hover:bg-highlight/90" : "bg-secondary hover:bg-input",
+        r.due && !r.early ? "bg-highlight text-highlight-ink hover:bg-highlight/90" : "bg-secondary hover:bg-input",
       )}
     >
       <span className={CARD_TITLE}>{r.title}</span>
       {r.due ? (
         <span className="num mt-1 block text-[0.8125rem]">
           {recall}
-          {r.overdueDays > 0 ? `${plural(r.overdueDays, "day")} overdue` : "due now"}
+          {r.early ? "early review" : r.overdueDays > 0 ? `${plural(r.overdueDays, "day")} overdue` : "due now"}
         </span>
       ) : (
         <DifficultyBadge difficulty={r.difficulty} className="mt-1 block text-[0.8125rem]" />
@@ -298,11 +328,13 @@ function WeekRow({
   dates,
   dayOf,
   openDay,
+  interviewDay,
   onToggle,
 }: {
   dates: Date[];
   dayOf: (d: Date) => CalendarDay;
   openDay: string | null;
+  interviewDay?: string;
   onToggle: (key: string) => void;
 }) {
   const count = dates.reduce((n, d) => n + dayOf(d).reviews.length, 0);
@@ -322,15 +354,16 @@ function WeekRow({
         <ol className="grid grid-cols-7 gap-1">
           {dates.map((date) => {
             const key = dayKey(date);
-            const { reviews, suggestion } = dayOf(date);
-            const empty = reviews.length === 0 && !suggestion;
+            const { reviews, suggestions } = dayOf(date);
+            const empty = reviews.length === 0 && suggestions.length === 0;
+            const isInterview = key === interviewDay;
             return (
               <li key={key} className="min-w-0">
                 <button
                   type="button"
                   disabled={empty}
                   aria-expanded={empty ? undefined : key === openDay}
-                  aria-label={`${format(date, "EEEE, MMMM d")}, ${plural(reviews.length, "review")}${suggestion ? ", 1 new problem" : ""}`}
+                  aria-label={`${format(date, "EEEE, MMMM d")}, ${plural(reviews.length, "review")}${suggestions.length > 0 ? `, ${plural(suggestions.length, "new problem")}` : ""}${isInterview ? ", interview day" : ""}`}
                   onClick={() => onToggle(key)}
                   className={cn(
                     "flex h-full min-h-14 w-full flex-col gap-1.5 rounded-lg p-1.5 text-left transition-colors sm:px-2",
@@ -345,8 +378,11 @@ function WeekRow({
                     {reviews.map((r) => (
                       <Square key={r.id} kind="review" />
                     ))}
-                    {suggestion && <Square kind="new" />}
+                    {suggestions.map((s) => (
+                      <Square key={s.id} kind="new" />
+                    ))}
                   </span>
+                  {isInterview && <InterviewTag className="self-start px-1.5 text-[0.6875rem] sm:text-xs" />}
                 </button>
               </li>
             );
@@ -362,11 +398,11 @@ function WeekRow({
                 <ReviewCard review={r} />
               </li>
             ))}
-            {opened.suggestion && (
-              <li>
-                <NewCard suggestion={opened.suggestion} />
+            {opened.suggestions.map((s) => (
+              <li key={s.id}>
+                <NewCard suggestion={s} />
               </li>
-            )}
+            ))}
           </ul>
         </div>
       )}

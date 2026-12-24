@@ -1,7 +1,7 @@
 import { LocalDate } from "@/components/local-date";
 import type { AttemptResult } from "@/generated/prisma/enums";
 import { buildTrace, type TracePoint } from "@/lib/memory-trace";
-import { DUE_RECALL } from "@/lib/recall";
+import { DUE_RECALL, estimateRecall } from "@/lib/recall";
 import { cn } from "@/lib/utils";
 
 const W = 1000;
@@ -53,6 +53,10 @@ export function MemoryTrace({
   const lineY = y(DUE_RECALL);
   const todayFrac = (now.getTime() - start) / span;
   const dueFrac = due != null ? (due - start) / span : null;
+  // On the 70% line, or up on the curve when an interview plan moved the review up.
+  const last = attempts[attempts.length - 1];
+  const dueRecall = due != null ? (estimateRecall(new Date(last.date), currentInterval, new Date(due)) ?? 0) : 0;
+  const dueY = y(Math.max(DUE_RECALL, dueRecall));
   const dueOverdue = due != null && due <= now.getTime();
   const showDueLabel = dueFrac != null && !dueOverdue && Math.abs(dueFrac - todayFrac) > 0.14;
 
@@ -164,7 +168,7 @@ export function MemoryTrace({
             <span
               aria-hidden="true"
               className="absolute h-2 w-px -translate-x-1/2 bg-highlight"
-              style={{ left: `${dueFrac * 100}%`, top: `calc(${lineY}% - 4px)` }}
+              style={{ left: `${dueFrac * 100}%`, top: `calc(${dueY}% - 4px)` }}
             />
             <span
               className="absolute -bottom-7 -translate-x-1/2 text-sm whitespace-nowrap text-muted-foreground"

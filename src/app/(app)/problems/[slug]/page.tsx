@@ -3,6 +3,8 @@ import { prisma } from "@/lib/db";
 import { DifficultyBadge } from "@/components/difficulty-badge";
 import { StatusLabel } from "@/components/page-header";
 import { estimateRecall, isFading } from "@/lib/recall";
+import { plannedReviewDate } from "@/lib/interview-plan";
+import { loadStudyPlan } from "@/lib/interview-plan-data";
 import { topicOf } from "@/lib/dashboard-insights";
 import { HELP_LABELS, RESULT_LABELS } from "@/lib/dashboard-metrics";
 import { cn } from "@/lib/utils";
@@ -52,17 +54,20 @@ async function ProblemDetail({ params }: { params: PageProps<"/problems/[slug]">
   const problem = await prisma.problem.findUnique({ where: { slug } });
   if (!problem) notFound();
 
-  const [userProblem, attempts] = await Promise.all([
+  const [userProblem, attempts, { plan }] = await Promise.all([
     prisma.userProblem.findUnique({ where: { userId_problemId: { userId, problemId: problem.id } } }),
     prisma.attempt.findMany({
       where: { userId, problemId: problem.id },
       orderBy: { date: "desc" },
     }),
+    loadStudyPlan(userId, now),
   ]);
   if (!userProblem && attempts.length === 0) notFound();
 
   const recall = userProblem ? estimateRecall(userProblem.lastAttemptDate, userProblem.reviewInterval, now) : null;
   const fading = isFading(recall);
+  const nextReviewDate = userProblem ? plannedReviewDate({ ...userProblem, problem }, plan, now) : null;
+  const early = nextReviewDate?.getTime() !== userProblem?.nextReviewDate?.getTime();
   const oldestFirst = [...attempts].reverse();
   const lastPlatform = platformLabel(lastAttemptPlatform(attempts));
   // One entry per problem: link to each site it's on.
@@ -93,7 +98,7 @@ async function ProblemDetail({ params }: { params: PageProps<"/problems/[slug]">
           </h1>
           <p className="mt-4 max-w-[58ch] text-lg text-muted-foreground">
             <ProblemVerdict
-              problem={userProblem}
+              problem={userProblem && { ...userProblem, nextReviewDate, early }}
               serverRecall={recall}
               lastAttemptDate={userProblem?.lastAttemptDate ?? null}
               reviewInterval={userProblem?.reviewInterval ?? 1}
@@ -133,7 +138,7 @@ async function ProblemDetail({ params }: { params: PageProps<"/problems/[slug]">
             <MemoryTrace
               attempts={oldestFirst}
               currentInterval={userProblem?.reviewInterval ?? 1}
-              nextReviewDate={userProblem?.nextReviewDate ?? null}
+              nextReviewDate={nextReviewDate}
               now={now}
             />
           </div>
@@ -156,8 +161,9 @@ async function ProblemDetail({ params }: { params: PageProps<"/problems/[slug]">
               </Fact>
               <Fact label="Next review">
                 <span className="num">
-                  {userProblem.nextReviewDate ? <LocalDate date={userProblem.nextReviewDate} pattern="MMM d, yyyy" /> : "—"}
+                  {nextReviewDate ? <LocalDate date={nextReviewDate} pattern="MMM d, yyyy" /> : "—"}
                 </span>
+                {early && <span className="block text-sm font-normal text-muted-foreground">Moved up for your interview</span>}
               </Fact>
             </dl>
           )}

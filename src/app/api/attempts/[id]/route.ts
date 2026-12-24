@@ -1,6 +1,7 @@
 import { replayAttempts } from "@/lib/attempt-replay";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { reportedReview } from "@/lib/interview-plan-data";
 import { lockUserProblem } from "@/lib/problem-lock";
 import { limitUser } from "@/lib/rate-limit";
 import { readJson } from "@/lib/request";
@@ -47,22 +48,24 @@ export async function PATCH(
 
     // Only the latest attempt drives the schedule, and only if we know the
     // schedule it started from.
-    const latest = await tx.attempt.findFirst({
+    const [latest, previous] = await tx.attempt.findMany({
       where: { userId, problemId },
       // Same order the replay on remove uses, so both agree which is latest.
       orderBy: [{ date: "desc" }, { createdAt: "desc" }, { id: "desc" }],
-      select: { id: true },
+      select: { id: true, date: true },
+      take: 2,
     });
     const canReschedule =
       latest?.id === id && attempt.prevInterval !== null && attempt.prevStatus !== null;
 
-    if (!canReschedule) return updated;
+    if (!canReschedule) return { updated, rescheduled: false };
 
     const review = calculateNextReview({
       confidence: updated.confidence,
       currentInterval: attempt.prevInterval!,
       currentStatus: attempt.prevStatus!,
       from: attempt.date,
+      lastAttemptDate: previous?.date,
     });
     const best = await tx.attempt.aggregate({
       where: { userId, problemId },
@@ -79,17 +82,16 @@ export async function PATCH(
       },
     });
 
-    return {
-      ...updated,
-      nextReviewDate: review.nextReviewDate,
-      reviewInterval: review.newInterval,
-    };
+    return { updated, rescheduled: true };
   });
 
   if (!result) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
-  return NextResponse.json(result);
+  return NextResponse.json({
+    ...result.updated,
+    ...(result.rescheduled && (await reportedReview(userId, problemId))),
+  });
 }
 
 // Remove an attempt logged by mistake (a double submit, say). The problem's

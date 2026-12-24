@@ -71,3 +71,39 @@ describe("calculateNextReview", () => {
     expect(r.newStatus).toBe("mastered");
   });
 });
+
+describe("calculateNextReview on an early review", () => {
+  const review = (waited: number, over: Partial<Parameters<typeof calculateNextReview>[0]> = {}) =>
+    calculateNextReview({
+      confidence: 4,
+      currentInterval: 28,
+      currentStatus: "review",
+      from,
+      lastAttemptDate: daysAfter(-waited),
+      ...over,
+    });
+
+  it("keeps the interval instead of doubling it", () => {
+    expect(review(4).newInterval).toBe(28);
+    expect(review(4).nextReviewDate).toEqual(daysAfter(28));
+  });
+
+  it("doubles the days waited when that is longer than the interval", () => {
+    expect(review(20).newInterval).toBe(40);
+  });
+
+  it("does not promote to mastered", () => {
+    expect(review(4).newStatus).toBe("review");
+    expect(review(4, { currentStatus: "mastered" }).newStatus).toBe("mastered");
+  });
+
+  it("doubles as usual on time, late, or a few hours ahead", () => {
+    for (const waited of [28, 40, 27.6]) {
+      expect(review(waited)).toMatchObject({ newInterval: 56, newStatus: "mastered" });
+    }
+  });
+
+  it("still drops to one day after a shaky attempt", () => {
+    expect(review(4, { confidence: 2 }).newInterval).toBe(1);
+  });
+});

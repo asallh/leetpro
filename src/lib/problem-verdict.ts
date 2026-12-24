@@ -4,6 +4,8 @@ export type VerdictInput = {
   status: string;
   totalAttempts: number;
   nextReviewDate: Date | null;
+  /** An interview plan moved the review up. */
+  early?: boolean;
 } | null;
 
 /**
@@ -17,6 +19,7 @@ export function buildVerdict(up: VerdictInput, recall: number | null, now: Date)
   if (!up.nextReviewDate) return r;
   const due = new Date(up.nextReviewDate);
   if (due <= now) {
+    if (up.early) return `${r} Your interview plan brings it back today, before it fades.`;
     return `${r} It came due ${formatDistanceStrict(due, now, { addSuffix: true })}, so solve it again before it slips further.`;
   }
   const days = differenceInCalendarDays(due, now);
