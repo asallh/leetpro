@@ -34,6 +34,7 @@ export type CandidateProblem = {
   difficulty: "easy" | "medium" | "hard";
   url: string;
   leetcodeId: number | null;
+  platform: string;
   topics: string[];
   lists: string[];
 };
@@ -83,14 +84,13 @@ const NEW_PICKS = 3;
 const DAY_MS = 86_400_000;
 
 const DIFFICULTY_RANK = { easy: 0, medium: 1, hard: 2 } as const;
-const RANK_DIFFICULTY = ["easy", "medium", "hard"] as const;
-type Difficulty = (typeof RANK_DIFFICULTY)[number];
+type Difficulty = keyof typeof DIFFICULTY_RANK;
 
 function plural(n: number, word: string) {
   return `${n} ${word}${n === 1 ? "" : "s"}`;
 }
 
-function weakTopicMap(attempts: AttemptLike[]) {
+export function weakTopicMap(attempts: AttemptLike[]) {
   const map = new Map<string, number>();
   const normalized = attempts.map((a) => ({
     ...a,
@@ -160,7 +160,8 @@ export function pickNewProblems(
   candidates: CandidateProblem[],
   userProblems: UserProblemLike[],
   weakTopics: Map<string, number>,
-  limit = NEW_PICKS
+  limit = NEW_PICKS,
+  { rotateTopics = false }: { rotateTopics?: boolean } = {}
 ): NewPick[] {
   const trackedIds = new Set(
     userProblems.map((up) => up.problem.leetcodeId).filter((id) => id != null)
@@ -189,7 +190,13 @@ export function pickNewProblems(
     byTopic.set(topic, list);
   }
 
+  const solidCount = (topic: string) => {
+    const row = solid.get(topic);
+    return row ? row.easy + row.medium + row.hard : 0;
+  };
   const topics = Array.from(byTopic.keys()).sort((a, b) => {
+    // Breadth first: the topic with the fewest solid problems goes next.
+    if (rotateTopics && solidCount(a) !== solidCount(b)) return solidCount(a) - solidCount(b);
     const wa = weakTopics.get(a);
     const wb = weakTopics.get(b);
     if (wa != null && wb != null) return wa - wb;
@@ -218,20 +225,59 @@ export function pickNewProblems(
 
     let reason: string;
     if (weakConf != null) {
-      reason = `Weak topic (avg confidence ${weakConf.toFixed(1)}). A fresh ${best.difficulty} rebuilds the pattern.`;
+      reason = "Weak topic";
     } else if (counts.easy + counts.medium + counts.hard === 0) {
-      reason = `Next on the roadmap: ${topic}.`;
+      reason = "Next on the roadmap";
     } else if (best.difficulty !== "easy" && best.difficulty === target) {
-      const below = RANK_DIFFICULTY[DIFFICULTY_RANK[target] - 1];
-      reason = `${counts[below]} ${below} solved at confidence 4+ in ${topic}. Step up to ${target}.`;
+      reason = `Step up to ${target}`;
     } else {
-      reason = `Keep building ${topic}.`;
+      reason = "Keep building";
     }
 
     picks.push({ problem: best, topic, reason });
   }
 
   return picks;
+}
+
+/**
+ * The next `count` new problems in the order the recommender would give them,
+ * one session at a time. Each pick is treated as solved with confidence before
+ * choosing the next, so the first one is always what Today suggests.
+ */
+export function queueNewProblems({
+  userProblems,
+  attempts,
+  candidates = CATALOG,
+  count,
+  rotateTopics = false,
+}: {
+  userProblems: UserProblemLike[];
+  attempts: AttemptLike[];
+  candidates?: CandidateProblem[];
+  count: number;
+  /** Spread picks across topics instead of finishing one before the next. */
+  rotateTopics?: boolean;
+}): NewPick[] {
+  const weakTopics = weakTopicMap(attempts);
+  const tracked = [...userProblems];
+  const queue: NewPick[] = [];
+  while (queue.length < count) {
+    const [pick] = pickNewProblems(candidates, tracked, weakTopics, 1, { rotateTopics });
+    if (!pick) break;
+    queue.push(pick);
+    tracked.push({
+      id: pick.problem.id,
+      status: "review",
+      totalAttempts: 1,
+      lastAttemptDate: null,
+      bestConfidence: 4,
+      nextReviewDate: null,
+      reviewInterval: 1,
+      problem: pick.problem,
+    });
+  }
+  return queue;
 }
 
 export function recommendNextAction({

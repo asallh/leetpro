@@ -20,6 +20,8 @@ export const RATE_RULES = {
   // doesn't help. Under attack this also locks out real visitors for up to
   // an hour, which is the right trade for a private dev instance.
   gateGlobal: { limit: 300, windowSeconds: 60 * 60 },
+  // Per account, password reset emails.
+  passwordReset: { limit: 5, windowSeconds: 60 * 60 },
 } satisfies Record<string, RateRule>;
 
 export type RateResult = { allowed: boolean; retryAfter: number };

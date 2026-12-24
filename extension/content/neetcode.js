@@ -3,27 +3,16 @@
   if (!match) return;
   const slug = match[1];
 
-  await waitForElement("h1, [class*='title'], title");
+  // NeetCode is an Angular app: the problem header renders after load. Wait
+  // for the difficulty pill itself. A broad selector such as "title" matches
+  // the <head> <title> at once, so the page was read before it rendered and
+  // every problem fell back to "medium" with its slug as the title.
+  await waitForElement(".difficulty-pill", 15000);
 
-  const titleEl =
-    document.querySelector("h1") ||
-    document.querySelector('[class*="title"]');
-
-  let title = titleEl?.textContent?.trim() || slug;
+  let title = readTitle() || slug;
+  let difficulty = readDifficulty() || "medium";
 
   let leetcodeId = undefined;
-
-  // Extract difficulty
-  let difficulty = "medium";
-  const diffEl = document.querySelector(
-    '[class*="easy"], [class*="medium"], [class*="hard"]'
-  );
-  if (diffEl) {
-    const text = diffEl.textContent?.trim().toLowerCase();
-    if (text === "easy" || text === "medium" || text === "hard") {
-      difficulty = text;
-    }
-  }
 
   // Extract category from breadcrumb or sidebar
   const topics = [];
@@ -46,36 +35,27 @@
     leetcodeId,
   };
 
-  chrome.runtime.sendMessage({
-    type: "PROBLEM_DETECTED",
-    data: problemData,
-  });
-  chrome.storage.local.set({ currentProblem: problemData });
+  try {
+    chrome.runtime.sendMessage({
+      type: "PROBLEM_DETECTED",
+      data: problemData,
+    });
+    chrome.storage.local.set({ currentProblem: problemData });
+  } catch {
+    // The extension was reloaded; this old content script is orphaned.
+  }
 
-  // SPA navigation handling
-  const originalPushState = history.pushState;
-  history.pushState = function (...args) {
-    originalPushState.apply(this, args);
-    window.dispatchEvent(new Event("leetpro-locationchange"));
+  // SPA navigation: NeetCode swaps problems without a page load, and this
+  // script read the problem from the DOM once. Reload on a new slug so the
+  // next submission is logged against the right problem (issue #15).
+  // Content scripts run in an isolated world, so patching history.pushState
+  // here never sees the page's own navigation; watch the URL instead.
+  const onLocationChange = () => {
+    const newSlug = window.location.pathname.match(/\/problems\/([\w-]+)/)?.[1];
+    if (newSlug && newSlug !== slug) location.reload();
   };
-
-  window.addEventListener("popstate", () => {
-    const newSlug = window.location.pathname.match(
-      /\/problems\/([\w-]+)/
-    )?.[1];
-    if (newSlug && newSlug !== slug) {
-      setTimeout(() => location.reload(), 100);
-    }
-  });
-
-  window.addEventListener("leetpro-locationchange", () => {
-    const newSlug = window.location.pathname.match(
-      /\/problems\/([\w-]+)/
-    )?.[1];
-    if (newSlug && newSlug !== slug) {
-      setTimeout(() => location.reload(), 100);
-    }
-  });
+  window.addEventListener("popstate", onLocationChange);
+  setInterval(onLocationChange, 1000);
 
   // Watch for accepted submissions and auto-show the feedback overlay
   watchForAcceptedSubmission(problemData);
@@ -83,14 +63,20 @@
   function watchForAcceptedSubmission(problem) {
     // Submit and Run share one result panel, and the URL doesn't change on
     // submit, so we key each overlay by submission rather than by page.
-    let armedUntil = 0; // DOM fallback window after pressing Submit
+    const guard = lpCreateSubmitGuard(); // DOM fallback, armed by Submit
     let lastTriggerAt = 0;
 
     function trigger() {
       // Network and DOM signals can both see the same submission.
       if (Date.now() - lastTriggerAt < 15000) return;
       lastTriggerAt = Date.now();
-      armedUntil = 0;
+      guard.handled(findAcceptedResult());
+      // The header has certainly rendered by now; refresh in case the
+      // first read ran before it did.
+      const freshDifficulty = readDifficulty();
+      if (freshDifficulty) problem.difficulty = freshDifficulty;
+      const freshTitle = readTitle();
+      if (freshTitle) problem.title = freshTitle.replace(/^\d+\.\s*/, "");
       readEditorSolution(grabSolutionCode).then((solution) =>
         showFeedbackOverlay(problem, solution)
       );
@@ -102,13 +88,15 @@
 
     // Fallback: the result panel. Armed by Submit (button or Ctrl/Cmd+Enter),
     // disarmed by Run (button or Ctrl/Cmd+'), because Run renders its own
-    // "Accepted" in the same panel.
-    const arm = () => (armedUntil = Date.now() + 2 * 60 * 1000);
-    const disarm = () => (armedUntil = 0);
+    // "Accepted" in the same panel. Keys and clicks inside the LeetPro
+    // overlay never count: its own Cmd/Ctrl+Enter saves the attempt (#64).
+    const arm = () => guard.arm(findAcceptedResult());
+    const disarm = () => guard.disarm();
 
     document.addEventListener(
       "click",
       (event) => {
+        if (lpFromOverlay(event)) return;
         const button = event.target?.closest?.("button");
         if (!button) return;
         const label = button.textContent?.trim().toLowerCase();
@@ -120,7 +108,7 @@
     document.addEventListener(
       "keydown",
       (event) => {
-        if (!(event.metaKey || event.ctrlKey)) return;
+        if (!(event.metaKey || event.ctrlKey) || lpFromOverlay(event)) return;
         if (event.key === "Enter") arm();
         else if (event.key === "'") disarm();
       },
@@ -128,8 +116,7 @@
     );
 
     const observer = new MutationObserver(() => {
-      if (Date.now() > armedUntil) return;
-      if (findAcceptedResult()) trigger();
+      if (guard.check(findAcceptedResult())) trigger();
     });
     observer.observe(document.body, { childList: true, subtree: true });
 
@@ -147,6 +134,25 @@
       }
       return null;
     }
+  }
+
+  function readTitle() {
+    const el =
+      document.querySelector("h1.problem-title") ||
+      document.querySelector("h1");
+    return el?.textContent?.trim() || null;
+  }
+
+  // The pill looks like <span class="difficulty-pill easy">Easy</span>.
+  // Prefer its class, then its text; never guess from other elements.
+  function readDifficulty() {
+    const pill = document.querySelector(".difficulty-pill");
+    if (!pill) return null;
+    for (const level of ["easy", "medium", "hard"]) {
+      if (pill.classList.contains(level)) return level;
+    }
+    const text = pill.textContent?.trim().toLowerCase();
+    return ["easy", "medium", "hard"].includes(text) ? text : null;
   }
 
   function grabSolutionCode() {

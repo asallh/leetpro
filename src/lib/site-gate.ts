@@ -54,8 +54,19 @@ export async function checkGatePassword(input: string): Promise<boolean> {
 
 /** Only allow same-site relative paths as the post-gate redirect target. */
 export function safeNextPath(next: unknown): string {
-  if (typeof next !== "string") return "/";
-  if (!next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) return "/";
-  if (next.startsWith("/gate")) return "/";
-  return next;
+  if (typeof next !== "string" || !next.startsWith("/")) return "/";
+  // Resolve it the way the browser will: URL parsing drops tabs and newlines
+  // and reads "\" as "/", so "/\t/evil.com" would become "//evil.com". Keep it
+  // only if it still points at this site.
+  const base = "http://same.site";
+  let url: URL;
+  try {
+    url = new URL(next, base);
+  } catch {
+    return "/";
+  }
+  if (url.origin !== base) return "/";
+  const path = url.pathname + url.search + url.hash;
+  if (path.startsWith("//") || path === "/gate" || path.startsWith("/gate/") || path.startsWith("/gate?")) return "/";
+  return path;
 }

@@ -43,10 +43,10 @@ A spaced-repetition ledger for LeetCode and NeetCode practice. A Chrome extensio
 - **Automatic capture.** The extension detects accepted submissions on `leetcode.com` and `neetcode.io` and opens an in-page overlay to log the attempt: result, confidence (1–5), time, help used, approach, patterns, notes, and the full solution with its language.
 - **Spaced-repetition scheduling.** Each attempt reschedules the problem. Intervals grow with confidence (1 → 3 → 7 → 14 days, then doubling up to 180) and reset when you struggle.
 - **Recall estimates.** An exponential forgetting curve shows how well you probably still remember every problem, so fading ones stand out before they're due.
-- **Review queue.** One page of what's due today, ordered by urgency.
 - **Curated lists.** Track progress through Blind 75, Grind 75, and NeetCode 150.
 - **Today.** What to solve tonight, reviews due this week, progress through Blind 75, Grind 75 and NeetCode 150 with a projected finish date, and your weakest and strongest topics.
-- **Problems.** Every logged problem in one table, filterable by status and by topic.
+- **Calendar.** Upcoming reviews on the day they come due, with a suggested new problem on lighter days for the next two weeks.
+- **Problems.** Every logged problem in one table, filterable by status and by topic. The Needs review filter shows everything due or fading.
 - **Editable history.** Edit any past attempt; the schedule is recomputed from a snapshot taken before that attempt.
 - **Extension popup stats.** See per-problem history right from the toolbar while you're on a problem page.
 - **Sign-in options.** Email and password, or Google, GitHub, and Discord OAuth.
@@ -59,7 +59,7 @@ flowchart LR
     B --> C[Overlay: log result,<br/>confidence, solution]
     C -->|POST /api/attempts| D[(PostgreSQL)]
     D --> E[Scheduler computes<br/>next review date]
-    E --> F[Review queue &<br/>recall estimates]
+    E --> F[Today's plan &<br/>recall estimates]
     F --> A
 ```
 
@@ -115,9 +115,9 @@ leetpro/
 │   └── seed.ts               # Seeds Blind 75, Grind 75, NeetCode 150
 ├── src/
 │   ├── app/
-│   │   ├── (app)/            # Authenticated pages: dashboard, problems, review, lists
-│   │   ├── (auth)/           # Sign-in / sign-up
-│   │   └── api/              # Route handlers (attempts, problems, review, stats, auth)
+│   │   ├── (app)/            # Authenticated pages: dashboard, calendar, problems, problem sets, settings
+│   │   ├── (auth)/           # Sign-in / sign-up / password reset
+│   │   └── api/              # Route handlers (attempts, problems, stats, study lists, auth)
 │   ├── components/           # App components + shadcn/ui primitives in ui/
 │   ├── lib/                  # Auth, Prisma client, scheduler, recall model, validation
 │   │   └── data/             # Problem lists and topics
@@ -215,7 +215,7 @@ This writes `dist/extension/` (load it unpacked to test) and `dist/leetpro-exten
 - replaces the `localhost` host permission with `https://your-domain.com/*`, so Chrome sends the session cookie and the requests skip CORS
 - refuses non-HTTPS origins, URLs with a path, leftover `localhost` references, and manifest entries that point at missing files
 
-`--env` works like the web app's `ENV` and can also come from it. Anything but `prod`, including leaving it out, builds a dev extension: it's named **LeetPro (Dev)**, shows a violet DEV pill in the popup, and stamps a DEV band on the toolbar icon. The checked-in `extension/` folder is a dev build too. Build with `--env prod` for the Web Store.
+`--env` can also come from `ENV`. Anything but `prod`, including leaving it out, builds a dev extension (unlike the web app, which treats an unset `ENV` as production): it's named **LeetPro (Dev)**, shows a violet DEV pill in the popup, and stamps a DEV band on the toolbar icon. The checked-in `extension/` folder is a dev build too. Build with `--env prod` for the Web Store.
 
 `--api-base` can also come from `LEETPRO_API_BASE`. `--version` is optional and overrides `manifest.json`. Bump it on every Web Store upload.
 
@@ -231,6 +231,7 @@ This writes `dist/extension/` (load it unpacked to test) and `dist/leetpro-exten
 | `BETTER_AUTH_URL` | Yes | Public base URL of the app |
 | `NEXT_PUBLIC_APP_URL` | Yes | Base URL exposed to the client |
 | `LEETPRO_EXTENSION_IDS` | Production | Comma-separated Chrome extension IDs allowed to call the auth API. Development allows any extension when unset |
+| `RESEND_API_KEY` / `EMAIL_FROM` | Production | [Resend](https://resend.com) API key and a sender on a domain verified there, for password reset emails. When unset, `pnpm dev` prints the reset link in the server log and production reports reset as unavailable |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | No | Google OAuth |
 | `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | No | GitHub OAuth |
 | `DISCORD_CLIENT_ID` / `DISCORD_CLIENT_SECRET` | No | Discord OAuth |
@@ -257,17 +258,25 @@ Every endpoint except `/api/auth/*` requires an authenticated session.
 
 | Method | Endpoint | Description |
 | :----- | :------- | :---------- |
-| `GET` | `/api/problems` | List problems with the user's progress |
-| `GET` | `/api/problems/stats?slug=` | Attempt history and stats for one problem |
+| `GET` | `/api/problems` | List problems with the user's progress. Optional filters: `status` (`new_problem`, `learning`, `review`, `mastered`), `difficulty` (`easy`, `medium`, `hard`), `topic`, `list` |
+| `GET` | `/api/problems/stats?slug=` | Attempt history and stats for one problem. Optional `platform` and `title` help match a NeetCode page to its LeetCode problem |
 | `POST` | `/api/problems/detect` | Find or create a problem from its slug and platform; used by the extension |
-| `GET` | `/api/attempts` | List the user's attempts |
+| `GET` | `/api/attempts` | List the user's attempts, newest first. `limit` from 1 to 100, default 20 |
 | `POST` | `/api/attempts` | Log an attempt and reschedule the problem |
-| `PATCH` | `/api/attempts/:id` | Edit an attempt and recompute its schedule |
-| `GET` | `/api/review` | Problems due for review |
+| `PATCH` | `/api/attempts/:id` | Edit an attempt and recompute its schedule; `null` clears a field |
+| `DELETE` | `/api/attempts/:id` | Remove an attempt logged by mistake and replay the schedule without it |
 | `GET` | `/api/stats` | Dashboard metrics |
+| `GET` | `/api/study-lists` | The user's custom study lists and their preferred list |
+| `POST` | `/api/study-lists` | Create a custom study list (up to 20 per user) |
+| `PATCH` | `/api/study-lists/:id` | Rename a study list or change its problems |
+| `DELETE` | `/api/study-lists/:id` | Delete a study list |
+| `PUT` | `/api/study-lists/:id/preferred` | Make a list the preferred one |
+| `DELETE` | `/api/study-lists/:id/preferred` | Clear the preferred list |
+| `POST` | `/api/study-lists/suggestions` | Suggest problems to add to a list (up to 500 ids in) |
+| `GET` | `/api/extension/download` | Zip of the pre-release extension. Only when `ENV` is `dev` or `test`; 404 otherwise |
 | `*` | `/api/auth/*` | Better Auth handlers |
 
-Request bodies are validated with Zod schemas in [`src/lib/validations.ts`](src/lib/validations.ts).
+Request bodies are validated with Zod schemas in [`src/lib/validations.ts`](src/lib/validations.ts). A malformed body or an unknown filter value gets a `400`. Reads and writes are rate limited per user (120 reads and 30 writes a minute); over the limit returns `429` with `Retry-After`.
 
 ## Data model
 
@@ -310,7 +319,7 @@ erDiagram
 LeetPro is a standard Next.js app and runs on any Node host (Vercel, Railway, Fly.io, a container) with a managed PostgreSQL database.
 
 1. Provision PostgreSQL and set `DATABASE_URL`.
-2. Set `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `NEXT_PUBLIC_APP_URL`, and `LEETPRO_EXTENSION_IDS`.
+2. Set `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `NEXT_PUBLIC_APP_URL`, `LEETPRO_EXTENSION_IDS`, `RESEND_API_KEY`, and `EMAIL_FROM`.
 3. Apply migrations during release:
 
    ```bash

@@ -55,8 +55,8 @@ Surfaces and their jobs:
 | Extension overlay | Log an accepted submission: result, confidence 1–5, time, help used, approach, patterns, notes, solution |
 | Extension popup | The user's history with the problem on screen; account state |
 | Dashboard | Recommended next action, review queue, forecast, memory and topic summary, streaks |
-| Review | Everything due today, most urgent first, with inline logging |
-| Problems | Every tracked problem with status, recall and attempt history; edit past attempts |
+| Calendar | Upcoming reviews by day, with a suggested new problem on lighter days for the next two weeks |
+| Problems | Every tracked problem with status, recall and attempt history; a Needs review filter for what's due; edit past attempts |
 | Lists | Progress through Blind 75, Grind 75, NeetCode 150 |
 | Landing, sign-in, sign-up | Explain the promise and get the user signed in |
 
@@ -84,7 +84,9 @@ Surfaces and their jobs:
 
 **Non-goals:** hosting problems, running or judging code, teaching algorithms or explaining solutions, social features or leaderboards, other judges (HackerRank, Codeforces) for now.
 
-**Undecided:** what else to capture automatically (time spent, solution language); CSV import of an existing spreadsheet; whether recall should feed the scheduler; pricing (nothing assumes free or paid); a target interview date that compresses intervals; Firefox or Safari extensions.
+**Decided (2026-12-24):** one interview date at a time, set on the preferred list. Until then reviews of that list come sooner (due at 70% recall four weeks out, rising to 90% on the day), new problems are paced to fit, and the last 3 days are reviews only unless everything tried is ready. "Ready" means the last attempt was confidence 4 or 5 and recall should still be 80% on the day. Planned dates are worked out on read; the stored schedule never changes. Limits live in `src/lib/interview-plan.ts`.
+
+**Undecided:** what else to capture automatically (time spent, solution language); CSV import of an existing spreadsheet; whether recall should feed the scheduler; pricing (nothing assumes free or paid); Firefox or Safari extensions.
 
 ## Brand Commitments
 

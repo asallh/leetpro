@@ -1,5 +1,8 @@
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { findLeetcodeTwin } from "@/lib/problem-twin";
+import { plannedReviewDate } from "@/lib/interview-plan";
+import { loadStudyPlan } from "@/lib/interview-plan-data";
 import { limitUser } from "@/lib/rate-limit";
 import { estimateRecall } from "@/lib/recall";
 import { headers } from "next/headers";
@@ -19,7 +22,14 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "slug is required" }, { status: 400 });
   }
 
-  const problem = await prisma.problem.findUnique({ where: { slug } });
+  // On NeetCode, the attempts may live on the LeetCode problem it mirrors.
+  // Older extension builds send no platform, so a slug miss still tries the
+  // NeetCode slug a merge stored on the LeetCode row.
+  const problem =
+    searchParams.get("platform") === "neetcode"
+      ? ((await findLeetcodeTwin({ slug, title: searchParams.get("title") })) ??
+        (await prisma.problem.findUnique({ where: { slug } })))
+      : ((await prisma.problem.findUnique({ where: { slug } })) ?? (await findLeetcodeTwin({ slug })));
   if (!problem) {
     return NextResponse.json({ found: false });
   }
@@ -53,6 +63,8 @@ export async function GET(request: Request) {
     },
   });
 
+  const now = new Date();
+  const { plan } = await loadStudyPlan(session.user.id, now);
   const recall = estimateRecall(
     userProblem.lastAttemptDate,
     userProblem.reviewInterval
@@ -67,7 +79,7 @@ export async function GET(request: Request) {
       bestConfidence: userProblem.bestConfidence,
       status: userProblem.status,
       recall,
-      nextReviewDate: userProblem.nextReviewDate,
+      nextReviewDate: plannedReviewDate({ ...userProblem, problem }, plan, now),
       lastAttemptDate: userProblem.lastAttemptDate,
     },
     recentAttempts: attempts,
